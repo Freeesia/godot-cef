@@ -127,6 +127,7 @@ fn shared_request_context(log_prefix: &str) -> Result<cef::RequestContext, CefEr
 
     godot_protocol::register_res_scheme_handler_on_context(&mut context);
     godot_protocol::register_user_scheme_handler_on_context(&mut context);
+    crate::request_intercept::register_on_context(&mut context);
     *shared = Some(context.clone());
     Ok(context)
 }

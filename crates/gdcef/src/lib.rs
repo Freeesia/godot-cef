@@ -23,6 +23,7 @@ mod permission_query;
 mod permissions;
 mod profile_dir;
 mod render;
+mod request_intercept;
 mod settings;
 mod utils;
 mod vulkan_hook;

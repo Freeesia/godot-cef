@@ -147,16 +147,20 @@ wrap_render_process_handler! {
             };
             let frame_arc = Arc::new(Mutex::new(frame.clone()));
 
-            register_v8_function(&global, "sendIpcMessage",
-                &mut OsrIpcHandlerBuilder::build(OsrIpcHandler::new(Some(frame_arc.clone()))));
-            register_v8_function(&global, "sendIpcBinaryMessage",
-                &mut OsrIpcBinaryHandlerBuilder::build(OsrIpcBinaryHandler::new(Some(frame_arc.clone()))));
-            register_v8_function(&global, "sendIpcData",
-                &mut OsrIpcDataHandlerBuilder::build(OsrIpcDataHandler::new(Some(frame_arc.clone()))));
+            // Only the main frame talks to the host. Pages loaded in subframes
+            // (other origins) cannot send IPC messages or impersonate the main frame.
+            if frame.is_main() != 0 {
+                register_v8_function(&global, "sendIpcMessage",
+                    &mut OsrIpcHandlerBuilder::build(OsrIpcHandler::new(Some(frame_arc.clone()))));
+                register_v8_function(&global, "sendIpcBinaryMessage",
+                    &mut OsrIpcBinaryHandlerBuilder::build(OsrIpcBinaryHandler::new(Some(frame_arc.clone()))));
+                register_v8_function(&global, "sendIpcData",
+                    &mut OsrIpcDataHandlerBuilder::build(OsrIpcDataHandler::new(Some(frame_arc.clone()))));
 
-            for name in ["ipcMessage", "ipcBinaryMessage", "ipcDataMessage"] {
-                if let Some(mut obj) = build_ipc_listener_object() {
-                    register_v8_value(&global, name, &mut obj);
+                for name in ["ipcMessage", "ipcBinaryMessage", "ipcDataMessage"] {
+                    if let Some(mut obj) = build_ipc_listener_object() {
+                        register_v8_value(&global, name, &mut obj);
+                    }
                 }
             }
 
@@ -166,9 +170,8 @@ wrap_render_process_handler! {
             let helper_script: cef::CefStringUtf16 = include_str!("ime_helper.js").into();
             frame.execute_java_script(Some(&helper_script), None, 0);
 
-            if frame.is_main() == 0 {
-                return;
-            }
+            // The preload script runs in every frame before the page's scripts,
+            // so it can define globals for subframes too (check window.top to tell them apart).
             let Some(browser) = browser else {
                 return;
             };

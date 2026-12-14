@@ -21,7 +21,7 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `dialog_policy` | `int` | `0` | File/JavaScript dialogs: Native (`0`, CEF defaults), Signal (`1`, application UI), or Cancel (`2`). Runtime changes cancel pending requests. See [Dialogs](./dialogs.md). |
 | `browser_hidden` | `bool` | `false` | Manually hide browser rendering while retaining the latest texture. See [Display Events and Visibility](./display-events.md). |
 | `pause_rendering_when_hidden` | `bool` | `false` | Opt in to hiding browser rendering when this node is not visible in the scene tree, including when an ancestor is hidden. Combines with `browser_hidden`. |
-| `preload_script` | `String` | `""` | JavaScript source executed once for the browser's main frame after the JS bridge is registered and before the document loads. Mutually exclusive with `preload_script_path`. |
+| `preload_script` | `String` | `""` | JavaScript source executed in every frame (main frame and subframes) before the document's scripts run; the JS bridge is registered in the main frame only. Mutually exclusive with `preload_script_path`. |
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
 
 ## CefTexture2D Properties
@@ -35,7 +35,7 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `permission_policy` | `int` | `-1` | Same permission policy and signals as `CefTexture`; runtime changes cancel pending requests. See [Permissions](./permissions.md). |
 | `dialog_policy` | `int` | `0` | Same file/JavaScript dialog policy, signals, and methods as `CefTexture`. See [Dialogs](./dialogs.md). |
 | `browser_hidden` | `bool` | `false` | Manually hide browser rendering while retaining the latest texture. Resource consumers manage visibility explicitly. See [Display Events and Visibility](./display-events.md). |
-| `preload_script` | `String` | `""` | JavaScript source executed once for the browser's main frame after the JS bridge is registered and before the document loads. Mutually exclusive with `preload_script_path`. |
+| `preload_script` | `String` | `""` | JavaScript source executed in every frame (main frame and subframes) before the document's scripts run; the JS bridge is registered in the main frame only. Mutually exclusive with `preload_script_path`. |
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
 | `texture_size` | `Vector2i` | `Vector2i(1024, 1024)` | Logical browser texture size in pixels. |
 
