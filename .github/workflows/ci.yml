@@ -29,8 +29,6 @@ jobs:
     if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
     permissions:
       contents: read
-      # The Linux x64 test uploads coverage to Codecov with GitHub OIDC.
-      id-token: write
     uses: ./.github/workflows/test.yml
 
   build:

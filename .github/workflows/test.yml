@@ -19,7 +19,6 @@ jobs:
   test:
     permissions:
       contents: read
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -170,19 +169,7 @@ jobs:
           mise exec -- cargo llvm-cov --locked --workspace --all-features --target $target --ignore-filename-regex '(gdcef_itest|benches)' --lcov --output-path target/coverage/lcov.info
           if (-not (Test-Path target/coverage/lcov.info -PathType Leaf)) { exit 1 }
 
-      - name: Upload coverage to Codecov
-        if: matrix.coverage
-        uses: codecov/codecov-action@v7
-        with:
-          use_oidc: true
-          files: target/coverage/lcov.info
-          disable_search: true
-          plugins: noop
-          flags: ${{ matrix.coverage_flag }}
-          name: ${{ matrix.coverage_name }}
-          fail_ci_if_error: true
-
-      # Retention-only evidence. Codecov above is the required coverage upload;
+      # Retention-only evidence.
       # GitHub artifact API outages must not fail Test/Gate after tests pass.
       - name: Upload coverage and integration evidence
         if: always() && matrix.coverage
