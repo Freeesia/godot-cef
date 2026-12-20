@@ -1,6 +1,7 @@
 //! HTTP(S) request interception for registered hosts.
 //!
-//! Requests whose host is registered with `CefRequestInterceptor.set_hosts` never
+//! The schemes listed in `godot_cef/advanced/intercepted_schemes` are intercepted the
+//! same way. Requests whose host is registered with `CefRequestInterceptor.set_hosts` never
 //! reach the network: they are queued for Godot, which drains them with
 //! `take_requests` and answers each with `respond`. Requests to other hosts use
 //! the built-in handlers. The handler factories are registered on the shared
@@ -241,10 +242,14 @@ wrap_scheme_handler_factory! {
     }
 }
 
-/// Registers the http and https handler factories on the shared request context.
+/// Registers the http, https and intercepted scheme handler factories on the shared request context.
 pub fn register_on_context(context: &mut cef::RequestContext) {
     use cef::ImplRequestContext;
-    for scheme in ["http", "https"] {
+    let intercepted = crate::settings::get_intercepted_schemes();
+    for scheme in ["http", "https"]
+        .into_iter()
+        .chain(intercepted.iter().map(String::as_str))
+    {
         let mut factory = InterceptSchemeHandlerFactory::new(());
         context.register_scheme_handler_factory(
             Some(&scheme.into()),
@@ -263,7 +268,7 @@ pub struct CefRequestInterceptor {
 
 #[godot_api]
 impl CefRequestInterceptor {
-    /// Replaces the set of hosts whose http and https requests are answered by Godot.
+    /// Replaces the set of hosts whose http, https and intercepted scheme requests are answered by Godot.
     #[func]
     fn set_hosts(hosts: PackedStringArray) {
         if let Ok(mut current) = HOSTS.write() {

@@ -15,6 +15,10 @@ pub use types::{CursorType, FrameBuffer, PhysicalSize, PopupRect, PopupState};
 
 pub const GDCEF_PARENT_PID_SWITCH: &str = "gdcef-parent-pid";
 
+/// Passes the intercepted schemes to subprocesses, which must register the same
+/// custom schemes as the browser process. The value is a comma-separated list.
+pub const GDCEF_INTERCEPTED_SCHEMES_SWITCH: &str = "gdcef-intercepted-schemes";
+
 use crate::browser_process::{BrowserProcessHandlerBuilder, OsrBrowserProcessHandler};
 use crate::render_process::{OsrRenderProcessHandler, RenderProcessHandlerBuilder};
 use cef::{self, App, ImplApp, ImplCommandLine, ImplSchemeRegistrar, WrapApp, rc::Rc, wrap_app};
@@ -92,6 +96,19 @@ wrap_app! {
             {
                 registrar.add_custom_scheme(Some(&"res".into()), options as i32);
                 registrar.add_custom_scheme(Some(&"user".into()), options as i32);
+            }
+
+            // Intercepted schemes behave like https: pages get a "scheme://host" origin
+            // and can use fetch and CORS. They are not local, so they can embed web content.
+            let intercepted = cef::SchemeOptions::STANDARD.get_raw()
+                | cef::SchemeOptions::SECURE.get_raw()
+                | cef::SchemeOptions::CORS_ENABLED.get_raw()
+                | cef::SchemeOptions::FETCH_ENABLED.get_raw();
+            for scheme in self.app.intercepted_schemes() {
+                #[cfg(target_os = "windows")]
+                registrar.add_custom_scheme(Some(&scheme.as_str().into()), intercepted);
+                #[cfg(not(target_os = "windows"))]
+                registrar.add_custom_scheme(Some(&scheme.as_str().into()), intercepted as i32);
             }
         }
 
@@ -201,6 +218,7 @@ wrap_app! {
                 OsrBrowserProcessHandler::new(
                     self.app.security_config().clone(),
                     self.app.gpu_device_ids(),
+                    self.app.intercepted_schemes().to_vec(),
                 ),
             ))
         }

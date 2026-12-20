@@ -5,28 +5,34 @@ use cef::{
     WrapBrowserProcessHandler, rc::Rc, wrap_browser_process_handler,
 };
 
-use crate::GDCEF_PARENT_PID_SWITCH;
 use crate::app::{GpuDeviceIds, SecurityConfig};
+use crate::{GDCEF_INTERCEPTED_SCHEMES_SWITCH, GDCEF_PARENT_PID_SWITCH};
 
 #[derive(Clone)]
 pub struct OsrBrowserProcessHandler {
     is_cef_ready: RefCell<bool>,
     security_config: SecurityConfig,
     gpu_device_ids: Option<GpuDeviceIds>,
+    intercepted_schemes: Vec<String>,
 }
 
 impl Default for OsrBrowserProcessHandler {
     fn default() -> Self {
-        Self::new(SecurityConfig::default(), None)
+        Self::new(SecurityConfig::default(), None, Vec::new())
     }
 }
 
 impl OsrBrowserProcessHandler {
-    pub fn new(security_config: SecurityConfig, gpu_device_ids: Option<GpuDeviceIds>) -> Self {
+    pub fn new(
+        security_config: SecurityConfig,
+        gpu_device_ids: Option<GpuDeviceIds>,
+        intercepted_schemes: Vec<String>,
+    ) -> Self {
         Self {
             is_cef_ready: RefCell::new(false),
             security_config,
             gpu_device_ids,
+            intercepted_schemes,
         }
     }
 }
@@ -71,6 +77,13 @@ wrap_browser_process_handler! {
                 Some(&GDCEF_PARENT_PID_SWITCH.into()),
                 Some(&parent_pid.as_str().into()),
             );
+
+            if !self.handler.intercepted_schemes.is_empty() {
+                command_line.append_switch_with_value(
+                    Some(&GDCEF_INTERCEPTED_SCHEMES_SWITCH.into()),
+                    Some(&self.handler.intercepted_schemes.join(",").as_str().into()),
+                );
+            }
 
             if let Some(ids) = &self.handler.gpu_device_ids {
                 command_line.append_switch_with_value(

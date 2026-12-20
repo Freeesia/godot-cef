@@ -184,6 +184,7 @@ Signal requires application-provided UI; see [Dialogs](./dialogs.md).
 | Setting | Type | Default | Description |
 |---------|------|---------|-------------|
 | `godot_cef/advanced/custom_command_line_switches` | `String` | `""` | Custom CEF command-line switches (one per line). Prefix with `#` to comment out. Format: `switch-name` or `switch-name=value`. |
+| `godot_cef/advanced/intercepted_schemes` | `String` | `""` | Comma-separated scheme names to register as standard, secure schemes in every CEF process. Requests to these schemes are answered by `CefRequestInterceptor` like http and https requests to the hosts set with `set_hosts`, so a page loaded from `app://host/` gets the origin `app://host`. |
 
 ::: danger Security Warning
 The custom command-line switches setting allows you to pass additional CEF/Chromium flags, including ones that can disable important security features (for example, `disable-web-security` or `allow-running-insecure-content`). Use this setting **only** if you fully understand the implications of each switch, and never enable insecure flags for untrusted content or in production builds.
