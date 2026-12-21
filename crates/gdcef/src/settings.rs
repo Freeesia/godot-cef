@@ -21,6 +21,7 @@ const SETTING_PROXY_BYPASS_LIST: &str = "godot_cef/network/proxy_bypass_list";
 const SETTING_ENABLE_ADBLOCK: &str = "godot_cef/network/enable_adblock";
 const SETTING_ADBLOCK_RULES_PATH: &str = "godot_cef/network/adblock_rules_path";
 const SETTING_CUSTOM_SWITCHES: &str = "godot_cef/advanced/custom_command_line_switches";
+const SETTING_INTERCEPTED_SCHEMES: &str = "godot_cef/advanced/intercepted_schemes";
 
 const DEFAULT_DATA_PATH: &str = "user://cef-data";
 const DEFAULT_ALLOW_INSECURE_CONTENT: bool = false;
@@ -37,6 +38,7 @@ const DEFAULT_PROXY_BYPASS_LIST: &str = ""; // Empty = no bypass
 const DEFAULT_ENABLE_ADBLOCK: bool = false;
 const DEFAULT_ADBLOCK_RULES_PATH: &str = "";
 const DEFAULT_CUSTOM_SWITCHES: &str = ""; // Empty = no custom switches
+const DEFAULT_INTERCEPTED_SCHEMES: &str = ""; // Empty = only http and https
 
 pub fn register_project_settings() {
     let mut settings = ProjectSettings::singleton();
@@ -169,6 +171,14 @@ pub fn register_project_settings() {
         DEFAULT_CUSTOM_SWITCHES,
         PropertyHint::MULTILINE_TEXT,
         "",
+    );
+
+    register_string_setting(
+        &mut settings,
+        SETTING_INTERCEPTED_SCHEMES,
+        DEFAULT_INTERCEPTED_SCHEMES,
+        PropertyHint::PLACEHOLDER_TEXT,
+        "Comma-separated scheme names, e.g. app",
     );
 }
 
@@ -378,6 +388,16 @@ pub fn get_custom_switches() -> Vec<String> {
         .map(|line| line.trim())
         .filter(|line| !line.is_empty() && !line.starts_with('#'))
         .map(|line| line.to_string())
+        .collect()
+}
+
+/// Returns the extra schemes registered as standard schemes and intercepted like http and https.
+/// Names are lowercased; empty entries are ignored.
+pub fn get_intercepted_schemes() -> Vec<String> {
+    let raw = get_string_setting(SETTING_INTERCEPTED_SCHEMES, DEFAULT_INTERCEPTED_SCHEMES);
+    raw.split(',')
+        .map(|scheme| scheme.trim().to_ascii_lowercase())
+        .filter(|scheme| !scheme.is_empty())
         .collect()
 }
 

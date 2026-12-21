@@ -2,6 +2,8 @@
 
 `CefRequestInterceptor` answers `http://` and `https://` requests to registered hosts from Godot instead of the network. It applies to every browser and frame, because the handler is registered on the shared request context. Requests to other hosts are loaded normally.
 
+To serve pages from your own scheme, list it in the project setting `godot_cef/advanced/intercepted_schemes` (for example `app`). The scheme is registered as a standard, secure scheme in every CEF process, so a page loaded from `app://app.local/` has the origin `app://app.local`, and its requests to registered hosts are queued like http and https requests. The setting is read when CEF starts.
+
 All methods are static.
 
 | Method | Description |

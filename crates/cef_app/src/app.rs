@@ -64,6 +64,8 @@ pub struct OsrApp {
     cache_size_mb: i32,
     /// Custom command-line switches
     custom_switches: Vec<String>,
+    /// Extra standard schemes whose requests are answered by `CefRequestInterceptor`
+    intercepted_schemes: Vec<String>,
 }
 
 impl Default for OsrApp {
@@ -85,6 +87,7 @@ impl OsrApp {
             proxy_bypass_list: String::new(),
             cache_size_mb: 0,
             custom_switches: Vec::new(),
+            intercepted_schemes: Vec::new(),
         }
     }
 
@@ -130,6 +133,10 @@ impl OsrApp {
 
     pub fn custom_switches(&self) -> &[String] {
         &self.custom_switches
+    }
+
+    pub fn intercepted_schemes(&self) -> &[String] {
+        &self.intercepted_schemes
     }
 }
 
@@ -197,6 +204,11 @@ impl OsrAppBuilder {
 
     pub fn custom_switches(mut self, custom_switches: Vec<String>) -> Self {
         self.inner.custom_switches = custom_switches;
+        self
+    }
+
+    pub fn intercepted_schemes(mut self, intercepted_schemes: Vec<String>) -> Self {
+        self.inner.intercepted_schemes = intercepted_schemes;
         self
     }
 

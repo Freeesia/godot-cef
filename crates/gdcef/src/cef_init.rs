@@ -228,7 +228,8 @@ fn initialize_cef() -> CefResult<()> {
         .proxy_server(proxy_server)
         .proxy_bypass_list(proxy_bypass_list)
         .cache_size_mb(cache_size_mb)
-        .custom_switches(custom_switches);
+        .custom_switches(custom_switches)
+        .intercepted_schemes(settings::get_intercepted_schemes());
 
     #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]
     {

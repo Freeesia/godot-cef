@@ -67,7 +67,22 @@ fn main() -> std::process::ExitCode {
         watchdog::start_parent_watchdog(&cmd);
     }
 
-    let mut app = cef_app::AppBuilder::build(cef_app::OsrApp::new());
+    // Subprocesses must register the same custom schemes as the browser process.
+    let schemes_switch = CefString::from(cef_app::GDCEF_INTERCEPTED_SCHEMES_SWITCH);
+    let intercepted_schemes = if cmd.has_switch(Some(&schemes_switch)) == 1 {
+        CefString::from(&cmd.switch_value(Some(&schemes_switch)))
+            .to_string()
+            .split(',')
+            .map(str::to_owned)
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut app = cef_app::AppBuilder::build(
+        cef_app::OsrApp::builder()
+            .intercepted_schemes(intercepted_schemes)
+            .build(),
+    );
     let ret = execute_process(
         Some(args.as_main_args()),
         Some(&mut app),
