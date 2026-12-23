@@ -131,6 +131,7 @@ IPC。它不是安全隔离边界，也不应包含不允许被页面读取的�
 | `godot_cef/security/ignore_certificate_errors` | `bool` | `false` | 跳过 SSL/TLS 证书验证 |
 | `godot_cef/security/disable_web_security` | `bool` | `false` | 禁用 CORS 和同源策略 |
 | `godot_cef/security/enable_godot_schemes` | `bool` | `true` | 允许页面从 `res://` 和 `user://` 加载文件。设为 `false` 时，所有页面都无法加载这些 URL。 |
+| `godot_cef/security/lock_main_frame_origin` | `bool` | `false` | 首个页面加载后，取消主框架到其他来源的导航（包括由 Godot 发起的导航）。在创建浏览器时读取。 |
 | `godot_cef/security/default_permission_policy` | `int` | `0` | 默认权限策略。`0` = DENY_ALL，`1` = ALLOW_ALL，`2` = SIGNAL（触发 `permission_requested`） |
 | `godot_cef/security/permission_request_timeout_seconds` | `int` | `60` | 未回答权限请求的期限，单位为秒，最小 `1`。请在创建浏览器之前配置。 |
 

@@ -3,6 +3,7 @@ use cef::{self, rc::Rc, sys::cef_cursor_type_t, *};
 use cef_app::{CursorType, PhysicalSize};
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
+use url::{Host, Url};
 use wide::u8x16;
 
 use crate::accelerated_osr::PlatformAcceleratedRenderHandler;
@@ -12,6 +13,7 @@ use crate::browser::{
     DragDataInfo, DragEvent, EventQueues, EventQueuesHandle, FindResultEvent, ImeCompositionRange,
     LoadingStateEvent,
 };
+use crate::cef_init::DEVTOOLS_PORT_ATTEMPTS;
 use crate::utils::get_display_scale_factor;
 
 macro_rules! impl_build_new {
@@ -1283,6 +1285,7 @@ wrap_request_handler! {
         event_queues: EventQueuesHandle,
         permissions: crate::permissions::PermissionController,
         dialogs: crate::dialogs::DialogController,
+        lock_main_frame_origin: bool,
     }
 
     impl RequestHandler {
@@ -1290,12 +1293,21 @@ wrap_request_handler! {
             &self,
             _browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
-            _request: Option<&mut Request>,
+            request: Option<&mut Request>,
             _user_gesture: ::std::os::raw::c_int,
             _is_redirect: ::std::os::raw::c_int,
         ) -> ::std::os::raw::c_int {
             if let Some(frame) = frame {
                 if frame.is_main() != 0 {
+                    if self.lock_main_frame_origin
+                        && let Some(request) = request
+                        && leaves_origin(
+                            &CefStringUtf16::from(&frame.url()).to_string(),
+                            &CefStringUtf16::from(&request.url()).to_string(),
+                        )
+                    {
+                        return true as _;
+                    }
                     self.permissions.cancel_all("navigation");
                     self.dialogs.cancel_all("navigation");
                 } else {
@@ -1332,8 +1344,24 @@ wrap_request_handler! {
 impl_build_new!(pub RequestHandlerImpl => cef::RequestHandler;
     event_queues: EventQueuesHandle,
     permissions: crate::permissions::PermissionController,
-    dialogs: crate::dialogs::DialogController
+    dialogs: crate::dialogs::DialogController,
+    lock_main_frame_origin: bool
 );
+
+/// Whether a main frame showing `current` would get another origin by loading `target`.
+/// The first page can have any origin.
+fn leaves_origin(current: &str, target: &str) -> bool {
+    let Ok(current) = Url::parse(current) else {
+        return false;
+    };
+    if !current.has_host() {
+        return false;
+    }
+    Url::parse(target).map_or(true, |target| {
+        (current.scheme(), current.host(), current.port())
+            != (target.scheme(), target.host(), target.port())
+    })
+}
 
 wrap_permission_handler! {
     pub(crate) struct PermissionHandlerImpl {
@@ -1544,6 +1572,7 @@ fn build_client_handlers(
             queues.event_queues.clone(),
             queues.permissions.clone(),
             queues.dialogs.clone(),
+            crate::settings::is_main_frame_origin_locked(),
         ),
         permission_handler: PermissionHandlerImpl::build(queues.permissions.clone()),
     }
@@ -1571,17 +1600,43 @@ type AdblockEngineHandle = std::rc::Rc<adblock::Engine>;
 #[derive(Clone)]
 pub struct OsrRequestContextHandler {
     pub adblock_engine: Option<AdblockEngineHandle>,
+    pub first_devtools_port: Option<u16>,
 }
 
 impl OsrRequestContextHandler {
-    pub fn new(adblock_engine: Option<AdblockEngineHandle>) -> Self {
-        Self { adblock_engine }
+    /// `first_devtools_port` is the first port this and other Godot processes try for remote debugging.
+    pub fn new(
+        adblock_engine: Option<AdblockEngineHandle>,
+        first_devtools_port: Option<u16>,
+    ) -> Self {
+        Self {
+            adblock_engine,
+            first_devtools_port,
+        }
     }
 }
 
 #[derive(Clone)]
 pub struct OsrResourceRequestHandler {
     adblock_engine: Option<AdblockEngineHandle>,
+    first_devtools_port: Option<u16>,
+}
+
+/// Whether `url` points to a remote debugging port of this or another Godot process on this computer.
+fn is_devtools_url(url: &str, first_port: u16) -> bool {
+    let Ok(url) = Url::parse(url) else {
+        return false;
+    };
+    let is_local = match url.host() {
+        Some(Host::Domain(host)) => host == "localhost" || host.ends_with(".localhost"),
+        Some(Host::Ipv4(ip)) => ip.is_loopback() || ip.is_unspecified(),
+        Some(Host::Ipv6(ip)) => ip.is_loopback() || ip.is_unspecified(),
+        None => false,
+    };
+    is_local
+        && url
+            .port_or_known_default()
+            .is_some_and(|port| port.wrapping_sub(first_port) < DEVTOOLS_PORT_ATTEMPTS)
 }
 
 wrap_resource_request_handler! {
@@ -1597,9 +1652,16 @@ wrap_resource_request_handler! {
             request: Option<&mut cef::Request>,
             _callback: Option<&mut cef::Callback>,
         ) -> ReturnValue {
-            if let Some(adblock_engine) = &self.handler.adblock_engine
-                && let Some(request) = request
+            let Some(request) = request else {
+                return ReturnValue::CONTINUE;
+            };
+            // A page opened from the DevTools server could control every page in this browser.
+            if let Some(first_port) = self.handler.first_devtools_port
+                && is_devtools_url(&CefStringUtf16::from(&request.url()).to_string(), first_port)
             {
+                return ReturnValue::CANCEL;
+            }
+            if let Some(adblock_engine) = &self.handler.adblock_engine {
                 match cef_request_to_adblock_request(request) {
                     Ok(adblock_request) => {
                         if adblock_engine
@@ -1650,6 +1712,7 @@ wrap_request_context_handler! {
         ) -> Option<cef::ResourceRequestHandler> {
             Some(ResourceRequestHandlerImpl::build(OsrResourceRequestHandler {
                 adblock_engine: self.handler.adblock_engine.clone(),
+                first_devtools_port: self.handler.first_devtools_port,
             }))
         }
     }
@@ -1663,6 +1726,44 @@ impl_build_new!(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn devtools_urls_are_local_and_in_the_port_range() {
+        for url in [
+            "http://127.0.0.1:9229/json",
+            "http://2130706433:9229/",
+            "ws://localhost:9260/devtools/page/1",
+            "http://a.localhost:9229/",
+            "http://[::1]:9229/",
+        ] {
+            assert!(is_devtools_url(url, 9229), "{url}");
+        }
+        for url in [
+            "http://127.0.0.1:9228/",
+            "http://127.0.0.1:9261/",
+            "http://127.0.0.1/",
+            "https://example.com:9229/",
+        ] {
+            assert!(!is_devtools_url(url, 9229), "{url}");
+        }
+    }
+
+    #[test]
+    fn main_frame_leaves_its_origin_only_after_the_first_page() {
+        for current in ["", "about:blank"] {
+            assert!(!leaves_origin(current, "app://host/"), "{current}");
+        }
+        assert!(!leaves_origin("app://host/", "app://host/other.html"));
+        for target in [
+            "app://other/",
+            "https://host/",
+            "about:blank",
+            "blob:app://host/1",
+            "data:text/html,x",
+        ] {
+            assert!(leaves_origin("app://host/", target), "{target}");
+        }
+    }
 
     #[test]
     fn display_callbacks_preserve_metadata_order_and_clear_values() -> Result<(), String> {

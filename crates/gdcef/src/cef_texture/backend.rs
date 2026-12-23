@@ -108,9 +108,12 @@ fn shared_request_context(log_prefix: &str) -> Result<cef::RequestContext, CefEr
         return Ok(context.clone());
     }
 
-    let mut handler = webrender::RequestContextHandlerImpl::build(
-        webrender::OsrRequestContextHandler::new(build_adblock_engine(log_prefix)),
-    );
+    let mut handler =
+        webrender::RequestContextHandlerImpl::build(webrender::OsrRequestContextHandler::new(
+            build_adblock_engine(log_prefix),
+            crate::cef_init::should_enable_remote_debugging()
+                .then(crate::settings::get_remote_devtools_port),
+        ));
     let mut global_context = cef::request_context_get_global_context().ok_or_else(|| {
         CefError::BrowserCreationFailed("failed to get global request context".to_string())
     })?;

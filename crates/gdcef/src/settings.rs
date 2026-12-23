@@ -9,6 +9,7 @@ const SETTING_ALLOW_INSECURE_CONTENT: &str = "godot_cef/security/allow_insecure_
 const SETTING_IGNORE_CERTIFICATE_ERRORS: &str = "godot_cef/security/ignore_certificate_errors";
 const SETTING_DISABLE_WEB_SECURITY: &str = "godot_cef/security/disable_web_security";
 const SETTING_ENABLE_GODOT_SCHEMES: &str = "godot_cef/security/enable_godot_schemes";
+const SETTING_LOCK_MAIN_FRAME_ORIGIN: &str = "godot_cef/security/lock_main_frame_origin";
 const SETTING_DEFAULT_PERMISSION_POLICY: &str = "godot_cef/security/default_permission_policy";
 const SETTING_PERMISSION_TIMEOUT: &str = "godot_cef/security/permission_request_timeout_seconds";
 const SETTING_DIALOG_TIMEOUT: &str = "godot_cef/dialogs/request_timeout_seconds";
@@ -29,6 +30,7 @@ const DEFAULT_ALLOW_INSECURE_CONTENT: bool = false;
 const DEFAULT_IGNORE_CERTIFICATE_ERRORS: bool = false;
 const DEFAULT_DISABLE_WEB_SECURITY: bool = false;
 const DEFAULT_ENABLE_GODOT_SCHEMES: bool = true;
+const DEFAULT_LOCK_MAIN_FRAME_ORIGIN: bool = false;
 const DEFAULT_PERMISSION_POLICY: i64 = crate::browser::permission_policy::DENY_ALL as i64;
 const DEFAULT_ENABLE_AUDIO_CAPTURE: bool = false;
 const DEFAULT_REMOTE_DEVTOOLS_PORT: i64 = 9229;
@@ -75,6 +77,12 @@ pub fn register_project_settings() {
         &mut settings,
         SETTING_ENABLE_GODOT_SCHEMES,
         DEFAULT_ENABLE_GODOT_SCHEMES,
+    );
+
+    register_bool_setting(
+        &mut settings,
+        SETTING_LOCK_MAIN_FRAME_ORIGIN,
+        DEFAULT_LOCK_MAIN_FRAME_ORIGIN,
     );
 
     register_int_setting(
@@ -412,6 +420,14 @@ pub fn get_intercepted_schemes() -> Vec<String> {
 /// Returns whether pages can load files from `res://` and `user://`.
 pub fn is_godot_schemes_enabled() -> bool {
     get_setting_or(SETTING_ENABLE_GODOT_SCHEMES, DEFAULT_ENABLE_GODOT_SCHEMES)
+}
+
+/// Returns whether the main frame must stay on the origin of the first page it loads.
+pub fn is_main_frame_origin_locked() -> bool {
+    get_setting_or(
+        SETTING_LOCK_MAIN_FRAME_ORIGIN,
+        DEFAULT_LOCK_MAIN_FRAME_ORIGIN,
+    )
 }
 
 pub fn warn_if_insecure_settings() {

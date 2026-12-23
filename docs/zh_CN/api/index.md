@@ -65,6 +65,7 @@ func _ready():
 | `godot_cef/security/ignore_certificate_errors` | 忽略 SSL/TLS 证书错误 |
 | `godot_cef/security/disable_web_security` | 禁用网页安全（CORS、同源策略） |
 | `godot_cef/security/enable_godot_schemes` | 允许页面从 `res://` 和 `user://` 加载文件（默认 `true`） |
+| `godot_cef/security/lock_main_frame_origin` | 使主框架保持在首个页面的来源（默认 `false`） |
 | `godot_cef/security/default_permission_policy` | 默认权限策略（`0` 全拒绝，`1` 全允许，`2` 发信号） |
 | `godot_cef/security/permission_request_timeout_seconds` | 未回答权限请求的期限（默认 `60` 秒，最小 `1`） |
 | `godot_cef/dialogs/request_timeout_seconds` | 未回答的 Signal 文件 / JavaScript 对话框期限（默认 `60` 秒，最小 `1`） |
@@ -98,7 +99,7 @@ func _ready():
 
 ### 访问开发者工具
 
-启用远程调试后，CEF 会监听配置的端口（默认：**9229**）。您可以通过 `godot_cef/debug/remote_devtools_port` 项目设置修改端口。
+启用远程调试后，CEF 会监听配置的端口（默认：**9229**）。您可以通过 `godot_cef/debug/remote_devtools_port` 项目设置修改端口。Godot CEF 内的页面无法从远程调试端口加载任何内容，请使用外部浏览器连接。
 
 1. 打开 Chrome 并导航至 `chrome://inspect`
 2. 点击 “发现网络目标（Discover network targets）” 旁边的 **“配置…”**
