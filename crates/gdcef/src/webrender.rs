@@ -1630,7 +1630,10 @@ fn is_devtools_url(url: &str, first_port: u16) -> bool {
     let is_local = match url.host() {
         Some(Host::Domain(host)) => host == "localhost" || host.ends_with(".localhost"),
         Some(Host::Ipv4(ip)) => ip.is_loopback() || ip.is_unspecified(),
-        Some(Host::Ipv6(ip)) => ip.is_loopback() || ip.is_unspecified(),
+        Some(Host::Ipv6(ip)) => {
+            let ip = ip.to_canonical();
+            ip.is_loopback() || ip.is_unspecified()
+        }
         None => false,
     };
     is_local
@@ -1735,6 +1738,7 @@ mod tests {
             "ws://localhost:9260/devtools/page/1",
             "http://a.localhost:9229/",
             "http://[::1]:9229/",
+            "http://[::ffff:127.0.0.1]:9229/",
         ] {
             assert!(is_devtools_url(url, 9229), "{url}");
         }
