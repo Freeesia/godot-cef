@@ -65,6 +65,7 @@ Navigate to **Project > Project Settings > godot_cef** to configure:
 | `godot_cef/security/allow_insecure_content` | Allow loading insecure (HTTP) content in HTTPS pages |
 | `godot_cef/security/ignore_certificate_errors` | Ignore SSL/TLS certificate errors |
 | `godot_cef/security/disable_web_security` | Disable web security (CORS, same-origin policy) |
+| `godot_cef/security/enable_godot_schemes` | Let pages load files from `res://` and `user://` (default: `true`) |
 | `godot_cef/security/default_permission_policy` | Default permission policy (`0` deny-all, `1` allow-all, `2` signal) |
 | `godot_cef/security/permission_request_timeout_seconds` | Deadline for unanswered permission requests (default: `60` seconds, minimum: `1`) |
 | `godot_cef/dialogs/request_timeout_seconds` | Deadline for unanswered Signal file/JavaScript dialogs (default: `60` seconds, minimum: `1`) |

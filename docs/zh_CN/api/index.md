@@ -64,6 +64,7 @@ func _ready():
 | `godot_cef/security/allow_insecure_content` | 允许在 HTTPS 页面中加载不安全（HTTP）内容 |
 | `godot_cef/security/ignore_certificate_errors` | 忽略 SSL/TLS 证书错误 |
 | `godot_cef/security/disable_web_security` | 禁用网页安全（CORS、同源策略） |
+| `godot_cef/security/enable_godot_schemes` | 允许页面从 `res://` 和 `user://` 加载文件（默认 `true`） |
 | `godot_cef/security/default_permission_policy` | 默认权限策略（`0` 全拒绝，`1` 全允许，`2` 发信号） |
 | `godot_cef/security/permission_request_timeout_seconds` | 未回答权限请求的期限（默认 `60` 秒，最小 `1`） |
 | `godot_cef/dialogs/request_timeout_seconds` | 未回答的 Signal 文件 / JavaScript 对话框期限（默认 `60` 秒，最小 `1`） |
