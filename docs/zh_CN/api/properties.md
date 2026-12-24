@@ -41,6 +41,8 @@
 | `preload_script_path` | `String` | `""` | 要预加载的 JavaScript 文件路径。支持 `res://`、`user://` 等 Godot 路径。与 `preload_script` 互斥。 |
 | `texture_size` | `Vector2i` | `Vector2i(1024, 1024)` | 浏览器纹理逻辑尺寸（像素）。 |
 | `device_scale_factor` | `float` | `0.0` | 页面的设备缩放比例（`window.devicePixelRatio`）。`0.0` 跟随显示器缩放。正值在所有显示器上固定使用；设为 `1.0` 时，一个 CSS 像素对应一个纹理像素。 |
+| `profile_name` | `String` | `""` | 与 `CefTexture` 相同的存储配置文件。两个类中名称相同的浏览器共享存储。 |
+| `allow_cross_origin_navigation` | `bool` | `false` | 使此浏览器不受 `godot_cef/security/lock_main_frame_origin` 限制。请在浏览器创建之前设置。 |
 
 `CefTexture2D` 仍以渲染为主，不包含内置的 3D 表面输入映射/射线投射路由。
 它提供 `permission_requested`、`permission_request_finished` 信号，

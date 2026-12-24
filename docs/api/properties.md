@@ -41,6 +41,8 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
 | `texture_size` | `Vector2i` | `Vector2i(1024, 1024)` | Logical browser texture size in pixels. |
 | `device_scale_factor` | `float` | `0.0` | Device scale factor of the page (`window.devicePixelRatio`). `0.0` follows the display scale. A positive value is used on every display; with `1.0`, one CSS pixel is one texture pixel. |
+| `profile_name` | `String` | `""` | Same storage profile as `CefTexture`. Browsers of both classes with the same name share storage. |
+| `allow_cross_origin_navigation` | `bool` | `false` | Exempts this browser from `godot_cef/security/lock_main_frame_origin`. Set it before the browser is created. |
 
 `CefTexture2D` remains focused on rendering and does not include built-in
 3D surface input mapping/raycast routing. It exposes `permission_requested` and

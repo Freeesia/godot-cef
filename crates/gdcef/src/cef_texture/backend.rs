@@ -50,6 +50,7 @@ pub(crate) struct BackendCreateParams {
     pub preload_script: String,
     pub preload_script_path: String,
     pub profile_name: String,
+    pub allow_cross_origin_navigation: bool,
     pub software_target_texture: Option<Gd<ImageTexture>>,
     pub log_prefix: &'static str,
 }
@@ -64,6 +65,7 @@ struct BrowserCreateParams {
     popup_policy: PopupPolicyFlag,
     permission_policy: i32,
     dialog_policy: i32,
+    lock_main_frame_origin: bool,
 }
 
 fn color_to_cef_color(color: Color) -> u32 {
@@ -553,6 +555,8 @@ pub(crate) fn try_create_browser(
         popup_policy,
         permission_policy,
         dialog_policy: params.dialog_policy,
+        lock_main_frame_origin: !params.allow_cross_origin_navigation
+            && crate::settings::is_main_frame_origin_locked(),
     };
 
     if use_accelerated {
@@ -653,6 +657,7 @@ fn create_software_browser(
         popup_policy,
         permission_policy,
         dialog_policy,
+        lock_main_frame_origin,
     } = params;
     godot::global::godot_print!(
         "[{}] Creating browser in software rendering mode",
@@ -687,6 +692,7 @@ fn create_software_browser(
         enable_audio_capture,
         permission_policy,
         dialog_policy,
+        lock_main_frame_origin,
     );
 
     let mut texture = software_target_texture.unwrap_or_else(ImageTexture::new_gd);
@@ -805,6 +811,7 @@ fn create_accelerated_browser(
         popup_policy,
         permission_policy,
         dialog_policy,
+        lock_main_frame_origin,
     } = params;
 
     let rd_texture_rid = render_state
@@ -830,6 +837,7 @@ fn create_accelerated_browser(
         enable_audio_capture,
         permission_policy,
         dialog_policy,
+        lock_main_frame_origin,
     );
 
     let cef_render_handler = webrender::AcceleratedOsrHandler::build(

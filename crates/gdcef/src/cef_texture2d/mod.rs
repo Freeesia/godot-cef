@@ -43,6 +43,8 @@ pub(crate) struct RuntimeCreateConfig {
     dialog_policy: i32,
     preload_script: GString,
     preload_script_path: GString,
+    profile_name: GString,
+    allow_cross_origin_navigation: bool,
     software_target_texture: Option<Gd<ImageTexture>>,
     log_prefix: &'static str,
 }
@@ -112,6 +114,15 @@ pub struct CefTexture2D {
     /// Device scale factor of the page. 0 follows the display.
     device_scale_factor: f32,
 
+    #[var]
+    /// Storage profile, same as `CefTexture.profile_name`. Set before the browser is created.
+    profile_name: GString,
+
+    #[var]
+    /// Exempts this browser from `godot_cef/security/lock_main_frame_origin`.
+    /// Set before the browser is created.
+    allow_cross_origin_navigation: bool,
+
     last_find_query: GString,
     last_find_match_case: bool,
     touch_id_map: HashMap<i32, i32>,
@@ -161,6 +172,8 @@ impl ITexture2D for CefTexture2D {
             preload_script_path: GString::new(),
             texture_size,
             device_scale_factor: 0.0,
+            profile_name: GString::new(),
+            allow_cross_origin_navigation: false,
             last_find_query: GString::new(),
             last_find_match_case: false,
             touch_id_map: HashMap::new(),

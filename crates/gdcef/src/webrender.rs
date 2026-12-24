@@ -56,6 +56,7 @@ pub(crate) struct ClientQueues {
     pub enable_audio_capture: bool,
     pub permissions: crate::permissions::PermissionController,
     pub dialogs: crate::dialogs::DialogController,
+    pub lock_main_frame_origin: bool,
 }
 
 impl ClientQueues {
@@ -64,6 +65,7 @@ impl ClientQueues {
         enable_audio_capture: bool,
         permission_policy: i32,
         dialog_policy: i32,
+        lock_main_frame_origin: bool,
     ) -> Self {
         use std::sync::atomic::AtomicBool;
         let event_queues = Arc::new(Mutex::new(EventQueues::new()));
@@ -87,6 +89,7 @@ impl ClientQueues {
             enable_audio_capture,
             permissions,
             dialogs,
+            lock_main_frame_origin,
         }
     }
 
@@ -1581,7 +1584,7 @@ fn build_client_handlers(
             queues.event_queues.clone(),
             queues.permissions.clone(),
             queues.dialogs.clone(),
-            crate::settings::is_main_frame_origin_locked(),
+            queues.lock_main_frame_origin,
         ),
         permission_handler: PermissionHandlerImpl::build(queues.permissions.clone()),
     }

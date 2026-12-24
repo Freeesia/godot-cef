@@ -75,17 +75,32 @@ impl CefTextureRuntime {
             dialog_policy,
             preload_script,
             preload_script_path,
+            profile_name,
+            allow_cross_origin_navigation,
             software_target_texture,
             log_prefix,
         } = config;
         if !self.runtime_enabled || self.app.state.is_some() || !self.app.can_create_browser() {
             return;
         }
-        if let Err(e) = cef_init::cef_retain() {
-            godot::global::godot_error!("[{}] {}", log_prefix, e);
-            return;
+        if !self.app.cef_retained {
+            if let Err(e) = cef_init::cef_retain() {
+                godot::global::godot_error!("[{}] {}", log_prefix, e);
+                return;
+            }
+            self.app.mark_cef_retained();
         }
-        self.app.mark_cef_retained();
+        let profile_name = profile_name.to_string();
+        match backend::prepare_profile(&profile_name, log_prefix) {
+            Ok(true) => {}
+            // Not ready: the next tick tries again.
+            Ok(false) => return,
+            Err(e) => {
+                godot::global::godot_error!("[{}] {}", log_prefix, e);
+                self.app.release_cef_if_retained();
+                return;
+            }
+        }
         let params = backend::BackendCreateParams {
             logical_size,
             dpi,
@@ -99,7 +114,8 @@ impl CefTextureRuntime {
             dialog_policy,
             preload_script: preload_script.to_string(),
             preload_script_path: preload_script_path.to_string(),
-            profile_name: String::new(),
+            profile_name,
+            allow_cross_origin_navigation,
             software_target_texture,
             log_prefix,
         };
