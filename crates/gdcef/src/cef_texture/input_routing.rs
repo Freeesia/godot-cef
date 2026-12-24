@@ -62,7 +62,7 @@ impl CefTexture {
             return;
         }
         let pixel_scale = self.get_pixel_scale_factor();
-        let device_scale = self.get_device_scale_factor();
+        let device_scale = self.resolved_device_scale_factor();
 
         // Unlike _input, _gui_input is hit-tested, respects mouse_filter and
         // follows Godot's mouse/touch capture. Positions already include canvas,
@@ -147,7 +147,7 @@ impl CefTexture {
             let event = crate::input::create_mouse_event(
                 self.last_pointer_position,
                 self.get_pixel_scale_factor(),
-                self.get_device_scale_factor(),
+                self.resolved_device_scale_factor(),
                 0,
             );
             host.send_mouse_move_event(Some(&event), 1);

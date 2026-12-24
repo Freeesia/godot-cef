@@ -6,7 +6,6 @@ use godot::prelude::*;
 
 use crate::browser::RenderMode;
 use crate::cursor;
-use crate::utils::get_display_scale_factor;
 
 impl CefTexture {
     pub(super) fn get_max_fps(&self) -> i32 {
@@ -23,10 +22,18 @@ impl CefTexture {
     pub(super) fn handle_size_change(&mut self) -> bool {
         let logical_size = self.base().get_size();
         let dpi = self.get_pixel_scale_factor();
+        let device_scale_factor = self.resolved_device_scale_factor();
         let mut last_size = self.last_size;
         let mut last_dpi = self.last_dpi;
         let changed = self.with_app(|app| {
-            backend::handle_size_change(app, &mut last_size, &mut last_dpi, logical_size, dpi)
+            backend::handle_size_change(
+                app,
+                &mut last_size,
+                &mut last_dpi,
+                logical_size,
+                dpi,
+                device_scale_factor,
+            )
         });
         self.last_size = last_size;
         self.last_dpi = last_dpi;
@@ -146,7 +153,7 @@ impl CefTexture {
                     self.popup_overlay = Some(overlay);
                 }
 
-                let display_scale = get_display_scale_factor();
+                let display_scale = self.resolved_device_scale_factor();
                 let cef_texture_size = self.base().get_size();
                 let render_size = self.with_app(|app| {
                     app.state
