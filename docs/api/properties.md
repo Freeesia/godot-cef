@@ -24,6 +24,7 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `preload_script` | `String` | `""` | JavaScript source executed in every frame (main frame and subframes) before the document's scripts run; the JS bridge is registered in the main frame only. Mutually exclusive with `preload_script_path`. |
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
 | `profile_name` | `String` | `""` | Storage profile for cookies, localStorage and cache. Set it before the browser is created. Browsers with different names do not share storage. Empty uses the default profile. Names consist of lowercase ASCII letters, digits, `-` and `_`. |
+| `device_scale_factor` | `float` | `0.0` | Device scale factor of the page (`window.devicePixelRatio`). `0.0` follows the display scale. A positive value is used on every display; with `1.0`, one CSS pixel is one texture pixel. |
 
 ## CefTexture2D Properties
 
@@ -39,6 +40,7 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `preload_script` | `String` | `""` | JavaScript source executed in every frame (main frame and subframes) before the document's scripts run; the JS bridge is registered in the main frame only. Mutually exclusive with `preload_script_path`. |
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
 | `texture_size` | `Vector2i` | `Vector2i(1024, 1024)` | Logical browser texture size in pixels. |
+| `device_scale_factor` | `float` | `0.0` | Device scale factor of the page (`window.devicePixelRatio`). `0.0` follows the display scale. A positive value is used on every display; with `1.0`, one CSS pixel is one texture pixel. |
 
 `CefTexture2D` remains focused on rendering and does not include built-in
 3D surface input mapping/raycast routing. It exposes `permission_requested` and

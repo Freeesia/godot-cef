@@ -73,6 +73,7 @@ impl CefTexture {
         let params = backend::BackendCreateParams {
             logical_size,
             dpi,
+            device_scale_factor: self.resolved_device_scale_factor(),
             max_fps,
             url: self.url.to_string(),
             enable_accelerated_osr: self.enable_accelerated_osr,
