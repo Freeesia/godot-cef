@@ -198,7 +198,7 @@ fn initialize_cef() -> CefResult<()> {
         godot::global::godot_print!("[CefInit] CEF profile: {}", profile.path.display());
     } else {
         godot::global::godot_print!(
-            "[CefInit] {} is already used by another process. This process is using {}. Browsers in this process still share one profile.",
+            "[CefInit] {} is already used by another process. This process is using {}.",
             settings::get_data_path().display(),
             profile.path.display()
         );

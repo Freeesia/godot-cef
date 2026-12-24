@@ -98,6 +98,7 @@ impl CefTextureRuntime {
             dialog_policy,
             preload_script: preload_script.to_string(),
             preload_script_path: preload_script_path.to_string(),
+            profile_name: String::new(),
             software_target_texture,
             log_prefix,
         };

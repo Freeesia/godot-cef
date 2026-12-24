@@ -2,6 +2,7 @@ use adblock::request::{Request as AdblockRequest, RequestError as AdblockRequest
 use cef::{self, rc::Rc, sys::cef_cursor_type_t, *};
 use cef_app::{CursorType, PhysicalSize};
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use url::{Host, Url};
 use wide::u8x16;
@@ -1601,17 +1602,21 @@ type AdblockEngineHandle = std::rc::Rc<adblock::Engine>;
 pub struct OsrRequestContextHandler {
     pub adblock_engine: Option<AdblockEngineHandle>,
     pub first_devtools_port: Option<u16>,
+    pub ready: Arc<AtomicBool>,
 }
 
 impl OsrRequestContextHandler {
     /// `first_devtools_port` is the first port this and other Godot processes try for remote debugging.
+    /// `ready` is set when browsers can be created with the context.
     pub fn new(
         adblock_engine: Option<AdblockEngineHandle>,
         first_devtools_port: Option<u16>,
+        ready: Arc<AtomicBool>,
     ) -> Self {
         Self {
             adblock_engine,
             first_devtools_port,
+            ready,
         }
     }
 }
@@ -1703,6 +1708,13 @@ wrap_request_context_handler! {
     }
 
     impl RequestContextHandler {
+        fn on_request_context_initialized(
+            &self,
+            _request_context: Option<&mut cef::RequestContext>,
+        ) {
+            self.handler.ready.store(true, Ordering::Release);
+        }
+
         fn resource_request_handler(
             &self,
             _browser: Option<&mut cef::Browser>,

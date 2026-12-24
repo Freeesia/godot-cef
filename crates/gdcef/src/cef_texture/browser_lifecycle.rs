@@ -59,6 +59,10 @@ impl CefTexture {
         if self.with_app(|app| app.state.is_some()) {
             return Ok(());
         }
+        // Not ready: the next process notification tries again.
+        if !backend::prepare_profile(&self.profile_name.to_string(), "CefTexture")? {
+            return Ok(());
+        }
         if !self.with_app_mut(|app| app.begin_browser_create()) {
             return Ok(());
         }
@@ -78,6 +82,7 @@ impl CefTexture {
             dialog_policy: self.dialog_policy,
             preload_script: self.preload_script.to_string(),
             preload_script_path: self.preload_script_path.to_string(),
+            profile_name: self.profile_name.to_string(),
             software_target_texture: None,
             log_prefix: "CefTexture",
         };

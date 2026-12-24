@@ -23,6 +23,7 @@ foundation for runtime/settings behavior. It can be assigned directly to
 | `pause_rendering_when_hidden` | `bool` | `false` | Opt in to hiding browser rendering when this node is not visible in the scene tree, including when an ancestor is hidden. Combines with `browser_hidden`. |
 | `preload_script` | `String` | `""` | JavaScript source executed in every frame (main frame and subframes) before the document's scripts run; the JS bridge is registered in the main frame only. Mutually exclusive with `preload_script_path`. |
 | `preload_script_path` | `String` | `""` | Godot file path for JavaScript source to preload. Supports Godot paths such as `res://` and `user://`. Mutually exclusive with `preload_script`. |
+| `profile_name` | `String` | `""` | Storage profile for cookies, localStorage and cache. Set it before the browser is created. Browsers with different names do not share storage. Empty uses the default profile. Names consist of lowercase ASCII letters, digits, `-` and `_`. |
 
 ## CefTexture2D Properties
 
@@ -178,7 +179,7 @@ Signal requires application-provided UI; see [Dialogs](./dialogs.md).
 | `godot_cef/network/user_agent` | `String` | `""` | Custom user agent string. Leave empty to use CEF's default user agent. |
 | `godot_cef/network/proxy_server` | `String` | `""` | Proxy server URL (e.g., `socks5://127.0.0.1:1080` or `http://proxy:8080`). Leave empty for direct connection. |
 | `godot_cef/network/proxy_bypass_list` | `String` | `""` | Comma-separated list of hosts to bypass proxy (e.g., `localhost,127.0.0.1,*.local`). |
-| `godot_cef/network/enable_adblock` | `bool` | `false` | Enables request-level filtering using adblock rules. Configure this before the first browser is created; all browser instances share the resulting request context. |
+| `godot_cef/network/enable_adblock` | `bool` | `false` | Enables request-level filtering using adblock rules. Configure this before the first browser is created; browsers with the same profile share the resulting request context. |
 | `godot_cef/network/adblock_rules_path` | `String` | `""` | Path to an EasyList/ABP-compatible rules file. Supports `user://` and `res://`. Ignored when adblock is disabled. |
 
 ### Advanced Settings

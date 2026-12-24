@@ -283,7 +283,8 @@ pub fn get_data_path() -> PathBuf {
 
     let absolute_path = settings.globalize_path(&path_gstring).to_string();
 
-    PathBuf::from(absolute_path)
+    // Godot returns `/`. CEF compares profile directories with this path as text and uses `\` on Windows.
+    PathBuf::from(absolute_path).components().collect()
 }
 
 pub fn get_security_config() -> SecurityConfig {

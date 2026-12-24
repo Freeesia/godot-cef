@@ -23,6 +23,7 @@
 | `pause_rendering_when_hidden` | `bool` | `false` | 开启后，节点在场景树中不可见时隐藏浏览器渲染，包括祖先节点被隐藏的情况。与 `browser_hidden` 合并生效。 |
 | `preload_script` | `String` | `""` | 在 JS Bridge 注册之后、document 加载之前，为浏览器主 Frame 执行的 JavaScript 源码。与 `preload_script_path` 互斥。 |
 | `preload_script_path` | `String` | `""` | 要预加载的 JavaScript 文件路径。支持 `res://`、`user://` 等 Godot 路径。与 `preload_script` 互斥。 |
+| `profile_name` | `String` | `""` | Cookie、localStorage 和缓存使用的存储配置文件。请在浏览器创建之前设置。名称不同的浏览器不共享存储。空字符串使用默认配置文件。名称只能包含小写 ASCII 字母、数字、`-` 和 `_`。 |
 
 ## CefTexture2D 属性
 
@@ -172,7 +173,7 @@ Signal 需要应用提供界面，参见[对话框](./dialogs.md)。
 | `godot_cef/network/user_agent` | `String` | `""` | 自定义 User-Agent 字符串。留空则使用 CEF 默认 User-Agent。 |
 | `godot_cef/network/proxy_server` | `String` | `""` | 代理服务器 URL（如 `socks5://127.0.0.1:1080` 或 `http://proxy:8080`）。留空表示直连。 |
 | `godot_cef/network/proxy_bypass_list` | `String` | `""` | 不走代理的主机列表（逗号分隔，如 `localhost,127.0.0.1,*.local`）。 |
-| `godot_cef/network/enable_adblock` | `bool` | `false` | 启用基于规则的请求过滤（adblock）。请在创建第一个浏览器前完成配置；所有浏览器实例共享由此创建的请求上下文。 |
+| `godot_cef/network/enable_adblock` | `bool` | `false` | 启用基于规则的请求过滤（adblock）。请在创建第一个浏览器前完成配置；使用相同配置文件的浏览器共享由此创建的请求上下文。 |
 | `godot_cef/network/adblock_rules_path` | `String` | `""` | EasyList/ABP 兼容规则文件路径。支持 `user://` 与 `res://`。当 adblock 关闭时忽略该项。 |
 
 ### 高级设置

@@ -242,7 +242,7 @@ wrap_scheme_handler_factory! {
     }
 }
 
-/// Registers the http, https and intercepted scheme handler factories on the shared request context.
+/// Registers the http, https and intercepted scheme handler factories on a request context.
 pub fn register_on_context(context: &mut cef::RequestContext) {
     use cef::ImplRequestContext;
     let intercepted = crate::settings::get_intercepted_schemes();
