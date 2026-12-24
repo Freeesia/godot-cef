@@ -11,9 +11,10 @@ use godot::classes::image::Format as ImageFormat;
 use godot::classes::{AudioServer, DisplayServer, Engine, ImageTexture, Texture2Drd};
 use godot::prelude::*;
 use software_render::{DestBuffer, PopupBuffer, composite_popup};
+use std::collections::BTreeMap;
 use std::fs;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::accelerated_osr::{
@@ -24,7 +25,16 @@ use crate::error::CefError;
 use crate::utils::get_display_scale_factor;
 use crate::{godot_protocol, webrender};
 
-static SHARED_REQUEST_CONTEXT: Mutex<Option<cef::RequestContext>> = Mutex::new(None);
+/// Request contexts by profile name. The empty name is the global profile.
+/// They stay until the process exits, so a new browser with the same name keeps session cookies.
+static REQUEST_CONTEXTS: Mutex<BTreeMap<String, ProfileContext>> = Mutex::new(BTreeMap::new());
+
+#[derive(Clone)]
+struct ProfileContext {
+    context: cef::RequestContext,
+    /// CEF loads a named profile asynchronously. A browser can be created only after that.
+    ready: Arc<AtomicBool>,
+}
 
 /// Shared browser creation inputs used by both `CefTexture` and `CefTexture2D`.
 pub(crate) struct BackendCreateParams {
@@ -39,6 +49,7 @@ pub(crate) struct BackendCreateParams {
     pub dialog_policy: i32,
     pub preload_script: String,
     pub preload_script_path: String,
+    pub profile_name: String,
     pub software_target_texture: Option<Gd<ImageTexture>>,
     pub log_prefix: &'static str,
 }
@@ -92,40 +103,60 @@ fn build_adblock_engine(log_prefix: &str) -> Option<Rc<adblock::Engine>> {
     Some(Rc::new(adblock::Engine::new_with_filter_set(filter_set)))
 }
 
-fn shared_request_context(log_prefix: &str) -> Result<cef::RequestContext, CefError> {
-    let mut shared = match SHARED_REQUEST_CONTEXT.lock() {
-        Ok(context) => context,
+/// Starts loading the profile if needed. Returns whether a browser can be created with it.
+pub(crate) fn prepare_profile(name: &str, log_prefix: &str) -> Result<bool, CefError> {
+    Ok(profile_context(name, log_prefix)?
+        .ready
+        .load(Ordering::Acquire))
+}
+
+fn profile_context(name: &str, log_prefix: &str) -> Result<ProfileContext, CefError> {
+    let mut contexts = match REQUEST_CONTEXTS.lock() {
+        Ok(contexts) => contexts,
         Err(poisoned) => {
             godot::global::godot_warn!(
-                "[{}] Shared request context mutex was poisoned; continuing with recovered state",
+                "[{}] Request context mutex was poisoned; continuing with recovered state",
                 log_prefix
             );
             poisoned.into_inner()
         }
     };
 
-    if let Some(context) = shared.as_ref() {
+    if let Some(context) = contexts.get(name) {
         return Ok(context.clone());
     }
 
+    let ready = Arc::new(AtomicBool::new(name.is_empty()));
     let mut handler =
         webrender::RequestContextHandlerImpl::build(webrender::OsrRequestContextHandler::new(
             build_adblock_engine(log_prefix),
             crate::cef_init::should_enable_remote_debugging()
                 .then(crate::settings::get_remote_devtools_port),
+            ready.clone(),
         ));
-    let mut global_context = cef::request_context_get_global_context().ok_or_else(|| {
-        CefError::BrowserCreationFailed("failed to get global request context".to_string())
-    })?;
-    // Share the global CefBrowserContext itself. Recreating a context from the
-    // same cache path can produce a separate wrapper whose scheme handlers are
-    // not used by requests associated with the global Chromium Profile.
-    let mut context = cef::request_context_cef_create_context_shared(
-        Some(&mut global_context),
-        Some(&mut handler),
-    )
+    let mut context = if name.is_empty() {
+        let mut global_context = cef::request_context_get_global_context().ok_or_else(|| {
+            CefError::BrowserCreationFailed("failed to get global request context".to_string())
+        })?;
+        // Share the global CefBrowserContext itself. Recreating a context from the
+        // same cache path can produce a separate wrapper whose scheme handlers are
+        // not used by requests associated with the global Chromium Profile.
+        cef::request_context_cef_create_context_shared(
+            Some(&mut global_context),
+            Some(&mut handler),
+        )
+    } else {
+        let path = crate::profile_dir::named_profile_path(name).ok_or_else(|| {
+            CefError::BrowserCreationFailed(format!("invalid profile_name '{name}'"))
+        })?;
+        let settings = cef::RequestContextSettings {
+            cache_path: path.to_string_lossy().as_ref().into(),
+            ..Default::default()
+        };
+        cef::request_context_create_context(Some(&settings), Some(&mut handler))
+    }
     .ok_or_else(|| {
-        CefError::BrowserCreationFailed("failed to create shared request context".to_string())
+        CefError::BrowserCreationFailed("failed to create request context".to_string())
     })?;
 
     if crate::settings::is_godot_schemes_enabled() {
@@ -133,7 +164,8 @@ fn shared_request_context(log_prefix: &str) -> Result<cef::RequestContext, CefEr
         godot_protocol::register_user_scheme_handler_on_context(&mut context);
     }
     crate::request_intercept::register_on_context(&mut context);
-    *shared = Some(context.clone());
+    let context = ProfileContext { context, ready };
+    contexts.insert(name.to_string(), context.clone());
     Ok(context)
 }
 
@@ -507,7 +539,7 @@ pub(crate) fn try_create_browser(
 
     let preload_script =
         resolve_preload_script(&params.preload_script, &params.preload_script_path)?;
-    let mut context = Some(shared_request_context(params.log_prefix)?);
+    let mut context = Some(profile_context(&params.profile_name, params.log_prefix)?.context);
     let create_params = BrowserCreateParams {
         dpi: params.dpi,
         pixel_width,

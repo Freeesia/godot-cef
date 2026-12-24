@@ -1,9 +1,9 @@
 //! Per-process CEF profile directory.
 //!
 //! Chromium allows only one browser process to use a given `root_cache_path`.
-//! Every browser inside that process shares the directory, so cookies and
-//! localStorage stay shared across tabs. A second Godot process takes the next
-//! free sibling directory instead of exiting.
+//! Browsers without a `profile_name` share the default profile in it, so cookies
+//! and localStorage stay shared across tabs. Named profiles are subdirectories.
+//! A second Godot process takes the next free sibling directory instead of exiting.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -84,6 +84,23 @@ pub fn claim_process_profile(base: &Path) -> ActiveProfile {
     };
     *guard = Some(claim);
     active
+}
+
+/// Directory of a named profile beside the default one. Requires a claimed process profile.
+/// Returns `None` unless the name consists of lowercase ASCII letters, digits, `-` and `_`.
+pub fn named_profile_path(name: &str) -> Option<PathBuf> {
+    if !name
+        .bytes()
+        .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_'))
+    {
+        return None;
+    }
+
+    let guard = match PROCESS_PROFILE.lock() {
+        Ok(guard) => guard,
+        Err(poisoned) => poisoned.into_inner(),
+    };
+    Some(guard.as_ref()?.path.join(format!("profile-{name}")))
 }
 
 struct PortReservation {

@@ -85,6 +85,12 @@ pub struct CefTexture {
     /// Godot file path containing JavaScript to inject as a preload script.
     preload_script_path: GString,
 
+    #[export]
+    #[var]
+    /// Storage profile for cookies, localStorage and cache. Set before the browser is created.
+    /// Empty uses the default profile. Named profiles are kept in separate directories.
+    profile_name: GString,
+
     #[var]
     /// Stores the IME cursor position in local coordinates (relative to this `CefTexture` node),
     /// automatically updated from the browser's caret position.
@@ -139,6 +145,7 @@ impl ITextureRect for CefTexture {
             dialog_policy: 0,
             preload_script: GString::new(),
             preload_script_path: GString::new(),
+            profile_name: GString::new(),
             ime_position: Vector2i::new(0, 0),
             texture2d_helper,
             last_size: Vector2::ZERO,
