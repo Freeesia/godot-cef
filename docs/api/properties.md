@@ -136,6 +136,8 @@ These settings are dangerous and should only be enabled for specific use cases (
 | `godot_cef/security/allow_insecure_content` | `bool` | `false` | Allow loading HTTP content in HTTPS pages |
 | `godot_cef/security/ignore_certificate_errors` | `bool` | `false` | Skip SSL/TLS certificate validation |
 | `godot_cef/security/disable_web_security` | `bool` | `false` | Disable CORS and same-origin policy |
+| `godot_cef/security/enable_godot_schemes` | `bool` | `true` | Let pages load files from `res://` and `user://`. When `false`, these URLs fail to load for every page. |
+| `godot_cef/security/lock_main_frame_origin` | `bool` | `false` | Cancel main frame navigations to another origin after the first page has loaded, including those started from Godot. Read when a browser is created. |
 | `godot_cef/security/default_permission_policy` | `int` | `0` | Default permission behavior. `0` = DENY_ALL, `1` = ALLOW_ALL, `2` = SIGNAL (emit `permission_requested`) |
 | `godot_cef/security/permission_request_timeout_seconds` | `int` | `60` | Deadline for unanswered permission requests, in seconds (minimum `1`). Configure before browser creation. |
 

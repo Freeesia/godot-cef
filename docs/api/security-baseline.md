@@ -9,6 +9,8 @@ Use this baseline for production builds unless your application has a specific e
 | `godot_cef/security/allow_insecure_content` | `false` | Prevent mixed HTTP/HTTPS content loading |
 | `godot_cef/security/ignore_certificate_errors` | `false` | Keep TLS certificate validation enabled |
 | `godot_cef/security/disable_web_security` | `false` | Preserve CORS and same-origin protections |
+| `godot_cef/security/enable_godot_schemes` | `false` if no page uses `res://` or `user://` | Keep pages from reading project files and the player's data |
+| `godot_cef/security/lock_main_frame_origin` | `true` if the main frame embeds pages you do not control | Keep embedded pages from replacing the main frame |
 | `godot_cef/security/default_permission_policy` | `0` (`DENY_ALL`), or `2` (`SIGNAL`) with a handler | Deny unused capabilities; prompt for capabilities your app needs |
 | `godot_cef/security/permission_request_timeout_seconds` | `60` | Expire unanswered requests instead of waiting indefinitely |
 

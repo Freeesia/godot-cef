@@ -12,6 +12,9 @@ use crate::error::{CefError, CefResult};
 use crate::profile_dir;
 use crate::settings;
 
+/// How many ports, starting at the configured one, a process tries for remote debugging.
+pub(crate) const DEVTOOLS_PORT_ATTEMPTS: u16 = 32;
+
 struct CefState {
     ref_count: usize,
     initialized: bool,
@@ -143,7 +146,7 @@ fn detect_godot_render_backend() -> cef_app::GodotRenderBackend {
 /// - The game is running from the Godot editor (Engine.is_editor_hint() returns true)
 ///
 /// This is a security measure to prevent remote debugging in production builds.
-fn should_enable_remote_debugging() -> bool {
+pub(crate) fn should_enable_remote_debugging() -> bool {
     let os = Os::singleton();
     let engine = Engine::singleton();
 
@@ -166,7 +169,7 @@ fn initialize_cef() -> CefResult<()> {
         match profile_dir::claim_devtools_port(
             &settings::get_data_path(),
             preferred_debugging_port,
-            32,
+            DEVTOOLS_PORT_ATTEMPTS,
         ) {
             Some(chosen) => {
                 if chosen != preferred_debugging_port {

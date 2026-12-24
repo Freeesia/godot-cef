@@ -65,6 +65,8 @@ Navigate to **Project > Project Settings > godot_cef** to configure:
 | `godot_cef/security/allow_insecure_content` | Allow loading insecure (HTTP) content in HTTPS pages |
 | `godot_cef/security/ignore_certificate_errors` | Ignore SSL/TLS certificate errors |
 | `godot_cef/security/disable_web_security` | Disable web security (CORS, same-origin policy) |
+| `godot_cef/security/enable_godot_schemes` | Let pages load files from `res://` and `user://` (default: `true`) |
+| `godot_cef/security/lock_main_frame_origin` | Keep the main frame on the origin of its first page (default: `false`) |
 | `godot_cef/security/default_permission_policy` | Default permission policy (`0` deny-all, `1` allow-all, `2` signal) |
 | `godot_cef/security/permission_request_timeout_seconds` | Deadline for unanswered permission requests (default: `60` seconds, minimum: `1`) |
 | `godot_cef/dialogs/request_timeout_seconds` | Deadline for unanswered Signal file/JavaScript dialogs (default: `60` seconds, minimum: `1`) |
@@ -99,7 +101,7 @@ Remote debugging is automatically disabled in production/release builds.
 
 ### Accessing DevTools
 
-When remote debugging is enabled, CEF listens on the configured port (default: **9229**). You can change this port via the `godot_cef/debug/remote_devtools_port` project setting.
+When remote debugging is enabled, CEF listens on the configured port (default: **9229**). You can change this port via the `godot_cef/debug/remote_devtools_port` project setting. Pages inside Godot CEF cannot load anything from the remote debugging ports; connect from an external browser.
 
 1. Open Chrome and navigate to `chrome://inspect`
 2. Click on **"Configure..."** next to "Discover network targets"
