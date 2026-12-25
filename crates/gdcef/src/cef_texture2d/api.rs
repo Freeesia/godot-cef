@@ -331,10 +331,13 @@ impl CefTexture2D {
         }
     }
 
-    /// Whether the browser exists. It is created asynchronously after construction.
+    /// Whether the browser exists and is open. It is created asynchronously after construction.
     #[func]
     pub fn has_browser(&self) -> bool {
-        self.runtime.app().state.is_some()
+        self.runtime
+            .app()
+            .browser()
+            .is_some_and(|browser| browser.is_valid() != 0)
     }
 
     #[func]

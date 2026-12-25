@@ -1020,9 +1020,11 @@ wrap_load_handler! {
             error_string: Option<&CefString>,
             failed_url: Option<&CefString>,
         ) {
-            if let Some(frame) = frame
-                && frame.is_main() != 0
-            {
+            let Some(frame) = frame else {
+                return;
+            };
+            let aborted = error_code == Errorcode::ABORTED;
+            if frame.is_main() != 0 {
                 let url = failed_url
                     .map(|u| u.to_string())
                     .unwrap_or_default();
@@ -1038,6 +1040,11 @@ wrap_load_handler! {
                         error_text,
                     });
                 });
+            }
+
+            // Chromium's error page would cover the game. An aborted load keeps the current page.
+            if !aborted {
+                frame.load_url(Some(&"about:blank".into()));
             }
         }
     }

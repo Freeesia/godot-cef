@@ -37,7 +37,7 @@ func _unhandled_input(event: InputEvent) -> void:
 uses internally and advanced users can call directly:
 
 - `eval(...)`
-- `has_browser()` — whether the browser has been created
+- `has_browser()` — whether the browser has been created and is still open
 - `go_back()`, `go_forward()`, `can_go_back()`, `can_go_forward()`
 - `reload()`, `reload_ignore_cache()`, `stop_loading()`, `is_loading()`
 - `set_zoom_level(...)`, `get_zoom_level()`
