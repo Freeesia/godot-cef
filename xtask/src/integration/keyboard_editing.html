@@ -51,6 +51,7 @@
       report({type: 'editing_focus', phase, target: document.activeElement.id}).catch(fail);
     }));
   };
+  editor.addEventListener('click', () => report({type: 'editing_click'}).catch(fail));
   for (const type of ['copy', 'paste']) {
     editor.addEventListener(type, (event) => {
       clipboardEvents.push({type, trusted: event.isTrusted});
