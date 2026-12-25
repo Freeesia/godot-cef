@@ -173,6 +173,8 @@ func _on_load_finished(url: String, http_status_code: int):
 
 Emitted when a page load error occurs (e.g., network error, invalid URL).
 
+The frame that failed then loads `about:blank`, so Chromium's error page never covers the game. An aborted load (`ERR_ABORTED`) keeps the current page.
+
 ```gdscript
 func _ready():
     cef_texture.load_error.connect(_on_load_error)

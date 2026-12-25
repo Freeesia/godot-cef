@@ -331,6 +331,15 @@ impl CefTexture2D {
         }
     }
 
+    /// Whether the browser exists and is open. It is created asynchronously after construction.
+    #[func]
+    pub fn has_browser(&self) -> bool {
+        self.runtime
+            .app()
+            .browser()
+            .is_some_and(|browser| browser.is_valid() != 0)
+    }
+
     #[func]
     pub fn eval(&mut self, code: GString) {
         let Some(state) = self.runtime.app().state.as_ref() else {
