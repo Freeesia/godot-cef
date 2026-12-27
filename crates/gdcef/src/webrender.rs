@@ -15,7 +15,6 @@ use crate::browser::{
     LoadingStateEvent,
 };
 use crate::cef_init::DEVTOOLS_PORT_ATTEMPTS;
-use crate::utils::get_display_scale_factor;
 
 macro_rules! impl_build_new {
     ($vis:vis $name:ident => $ret:ty; $($arg:ident : $arg_ty:ty),* $(,)?) => {
@@ -145,22 +144,31 @@ fn bgra_to_rgba(bgra: &[u8]) -> Vec<u8> {
 }
 
 /// Common helper for view_rect implementation.
-fn compute_view_rect(size: &Arc<Mutex<PhysicalSize<f32>>>, rect: Option<&mut Rect>) {
+fn compute_view_rect(
+    size: &Arc<Mutex<PhysicalSize<f32>>>,
+    device_scale_factor: &Arc<Mutex<f32>>,
+    rect: Option<&mut Rect>,
+) {
     if let Some(rect) = rect
+        && let Ok(scale) = device_scale_factor.lock().map(|scale| *scale)
         && let Ok(size) = size.lock()
         && size.width > 0.0
         && size.height > 0.0
     {
-        let scale = get_display_scale_factor();
         rect.width = (size.width / scale) as i32;
         rect.height = (size.height / scale) as i32;
     }
 }
 
 /// Common helper for screen_info implementation.
-fn compute_screen_info(screen_info: Option<&mut ScreenInfo>) -> ::std::os::raw::c_int {
-    if let Some(screen_info) = screen_info {
-        screen_info.device_scale_factor = get_display_scale_factor();
+fn compute_screen_info(
+    device_scale_factor: &Arc<Mutex<f32>>,
+    screen_info: Option<&mut ScreenInfo>,
+) -> ::std::os::raw::c_int {
+    if let Some(screen_info) = screen_info
+        && let Ok(scale) = device_scale_factor.lock()
+    {
+        screen_info.device_scale_factor = *scale;
         return true as _;
     }
     false as _
@@ -293,7 +301,7 @@ macro_rules! impl_common_render_handler {
 
             impl RenderHandler {
                 fn view_rect(&self, _browser: Option<&mut Browser>, rect: Option<&mut Rect>) {
-                    compute_view_rect(&self.handler.size, rect);
+                    compute_view_rect(&self.handler.size, &self.handler.device_scale_factor, rect);
                 }
 
                 fn screen_info(
@@ -301,7 +309,7 @@ macro_rules! impl_common_render_handler {
                     _browser: Option<&mut Browser>,
                     screen_info: Option<&mut ScreenInfo>,
                 ) -> ::std::os::raw::c_int {
-                    compute_screen_info(screen_info)
+                    compute_screen_info(&self.handler.device_scale_factor, screen_info)
                 }
 
                 fn screen_point(

@@ -89,6 +89,7 @@ impl CefTextureRuntime {
         let params = backend::BackendCreateParams {
             logical_size,
             dpi,
+            device_scale_factor: dpi,
             max_fps: backend::get_max_fps(),
             url: url.to_string(),
             enable_accelerated_osr,
@@ -122,6 +123,7 @@ impl CefTextureRuntime {
             &mut self.last_size,
             &mut self.last_dpi,
             logical_size,
+            dpi,
             dpi,
         )
     }

@@ -108,6 +108,10 @@ pub struct CefTexture2D {
     #[var(get = get_texture_size_property, set = set_texture_size_property)]
     texture_size: Vector2i,
 
+    #[var]
+    /// Device scale factor of the page. 0 follows the display.
+    device_scale_factor: f32,
+
     last_find_query: GString,
     last_find_match_case: bool,
     touch_id_map: HashMap<i32, i32>,
@@ -156,6 +160,7 @@ impl ITexture2D for CefTexture2D {
             preload_script: GString::new(),
             preload_script_path: GString::new(),
             texture_size,
+            device_scale_factor: 0.0,
             last_find_query: GString::new(),
             last_find_match_case: false,
             touch_id_map: HashMap::new(),

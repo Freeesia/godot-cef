@@ -92,6 +92,10 @@ pub struct CefTexture {
     profile_name: GString,
 
     #[var]
+    /// Device scale factor of the page. 0 follows the display.
+    device_scale_factor: f32,
+
+    #[var]
     /// Stores the IME cursor position in local coordinates (relative to this `CefTexture` node),
     /// automatically updated from the browser's caret position.
     ime_position: Vector2i,
@@ -146,6 +150,7 @@ impl ITextureRect for CefTexture {
             preload_script: GString::new(),
             preload_script_path: GString::new(),
             profile_name: GString::new(),
+            device_scale_factor: 0.0,
             ime_position: Vector2i::new(0, 0),
             texture2d_helper,
             last_size: Vector2::ZERO,
@@ -831,7 +836,7 @@ impl CefTexture {
         let mouse_event = input::create_mouse_event(
             position,
             self.get_pixel_scale_factor(),
-            self.get_device_scale_factor(),
+            self.resolved_device_scale_factor(),
             0,
         );
 
@@ -853,7 +858,7 @@ impl CefTexture {
         let mouse_event = input::create_mouse_event(
             position,
             self.get_pixel_scale_factor(),
-            self.get_device_scale_factor(),
+            self.resolved_device_scale_factor(),
             0,
         );
 
@@ -883,7 +888,7 @@ impl CefTexture {
         let mouse_event = input::create_mouse_event(
             position,
             self.get_pixel_scale_factor(),
-            self.get_device_scale_factor(),
+            self.resolved_device_scale_factor(),
             0,
         );
 
@@ -1074,7 +1079,7 @@ impl CefTexture {
             .unwrap_or(1.0)
     }
 
-    fn get_device_scale_factor(&self) -> f32 {
-        crate::utils::get_display_scale_factor()
+    fn resolved_device_scale_factor(&self) -> f32 {
+        crate::utils::resolve_device_scale_factor(self.device_scale_factor)
     }
 }

@@ -11,7 +11,6 @@ use godot::classes::{Control, DisplayServer, LineEdit};
 use godot::prelude::*;
 
 use crate::input;
-use crate::utils::get_display_scale_factor;
 
 impl CefTexture {
     /// Creates a hidden LineEdit to act as an IME input proxy.
@@ -43,7 +42,7 @@ impl CefTexture {
     pub(super) fn process_ime_position(&mut self) {
         if self.ime_active {
             let mut ds: Gd<DisplayServer> = DisplayServer::singleton();
-            let display_scale = get_display_scale_factor();
+            let display_scale = self.resolved_device_scale_factor();
             let pixel_scale = self.get_pixel_scale_factor();
 
             let rect = self.base().get_viewport_rect();

@@ -13,6 +13,15 @@ static LINUX_DESKTOP_SCALE_CANDIDATE: OnceLock<Option<f32>> = OnceLock::new();
 #[cfg(target_os = "macos")]
 const CEF_APP_FRAMEWORKS_PATH: &str = "Helpers/Godot CEF.app/Contents/Frameworks";
 
+/// Returns `fixed` when it is positive, otherwise the display scale factor.
+pub fn resolve_device_scale_factor(fixed: f32) -> f32 {
+    if fixed > 0.0 {
+        fixed
+    } else {
+        get_display_scale_factor()
+    }
+}
+
 /// Returns the display scale factor for the primary screen.
 ///
 /// This value can be used to scale UI elements from logical pixels to

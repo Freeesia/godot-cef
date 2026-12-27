@@ -65,6 +65,7 @@ impl CefTexture2D {
     fn update_popup_composition(&mut self) -> bool {
         #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
         {
+            let device_scale_factor = self.get_dpi();
             let Some(compositor) = self.popup_compositor.as_mut() else {
                 return false;
             };
@@ -88,7 +89,7 @@ impl CefTexture2D {
                     .filter(|_| render.popup_has_content)
                     .map(|rid| {
                         let rect = Rect2::new(
-                            position * crate::utils::get_display_scale_factor(),
+                            position * device_scale_factor,
                             Vector2::new(render.popup_width as f32, render.popup_height as f32),
                         );
                         (rid, rect)

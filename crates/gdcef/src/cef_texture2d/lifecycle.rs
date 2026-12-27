@@ -57,7 +57,7 @@ impl CefTexture2D {
     }
 
     pub(super) fn get_dpi(&self) -> f32 {
-        crate::utils::get_display_scale_factor()
+        crate::utils::resolve_device_scale_factor(self.device_scale_factor)
     }
 
     pub(super) fn logical_size(&self) -> Vector2 {

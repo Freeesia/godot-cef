@@ -24,6 +24,7 @@
 | `preload_script` | `String` | `""` | 在 JS Bridge 注册之后、document 加载之前，为浏览器主 Frame 执行的 JavaScript 源码。与 `preload_script_path` 互斥。 |
 | `preload_script_path` | `String` | `""` | 要预加载的 JavaScript 文件路径。支持 `res://`、`user://` 等 Godot 路径。与 `preload_script` 互斥。 |
 | `profile_name` | `String` | `""` | Cookie、localStorage 和缓存使用的存储配置文件。请在浏览器创建之前设置。名称不同的浏览器不共享存储。空字符串使用默认配置文件。名称只能包含小写 ASCII 字母、数字、`-` 和 `_`。 |
+| `device_scale_factor` | `float` | `0.0` | 页面的设备缩放比例（`window.devicePixelRatio`）。`0.0` 跟随显示器缩放。正值在所有显示器上固定使用；设为 `1.0` 时，一个 CSS 像素对应一个纹理像素。 |
 
 ## CefTexture2D 属性
 
@@ -39,6 +40,7 @@
 | `preload_script` | `String` | `""` | 在 JS Bridge 注册之后、document 加载之前，为浏览器主 Frame 执行的 JavaScript 源码。与 `preload_script_path` 互斥。 |
 | `preload_script_path` | `String` | `""` | 要预加载的 JavaScript 文件路径。支持 `res://`、`user://` 等 Godot 路径。与 `preload_script` 互斥。 |
 | `texture_size` | `Vector2i` | `Vector2i(1024, 1024)` | 浏览器纹理逻辑尺寸（像素）。 |
+| `device_scale_factor` | `float` | `0.0` | 页面的设备缩放比例（`window.devicePixelRatio`）。`0.0` 跟随显示器缩放。正值在所有显示器上固定使用；设为 `1.0` 时，一个 CSS 像素对应一个纹理像素。 |
 
 `CefTexture2D` 仍以渲染为主，不包含内置的 3D 表面输入映射/射线投射路由。
 它提供 `permission_requested`、`permission_request_finished` 信号，

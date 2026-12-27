@@ -22,7 +22,6 @@ use crate::accelerated_osr::{
 };
 use crate::browser::{App, BrowserState, PopupPolicyFlag, PopupStateQueue, RenderMode};
 use crate::error::CefError;
-use crate::utils::get_display_scale_factor;
 use crate::{godot_protocol, webrender};
 
 /// Request contexts by profile name. The empty name is the global profile.
@@ -40,6 +39,7 @@ struct ProfileContext {
 pub(crate) struct BackendCreateParams {
     pub logical_size: Vector2,
     pub dpi: f32,
+    pub device_scale_factor: f32,
     pub max_fps: i32,
     pub url: String,
     pub enable_accelerated_osr: bool,
@@ -56,7 +56,7 @@ pub(crate) struct BackendCreateParams {
 
 /// Bundles the pixel-level parameters shared by browser creation paths.
 struct BrowserCreateParams {
-    dpi: f32,
+    device_scale_factor: f32,
     pixel_width: i32,
     pixel_height: i32,
     url: String,
@@ -282,6 +282,7 @@ pub(crate) fn handle_size_change(
     last_dpi: &mut f32,
     logical_size: Vector2,
     current_dpi: f32,
+    device_scale_factor: f32,
 ) -> bool {
     if logical_size.x <= 0.0 || logical_size.y <= 0.0 {
         return false;
@@ -289,22 +290,25 @@ pub(crate) fn handle_size_change(
 
     let size_diff = (logical_size - *last_size).abs();
     let dpi_diff = (current_dpi - *last_dpi).abs();
-    if size_diff.x < 1e-6 && size_diff.y < 1e-6 && dpi_diff < 1e-6 {
+    let device_scale_changed = app.state.as_ref().is_some_and(|state| {
+        state.device_scale_factor.lock().is_ok_and(|mut current| {
+            let changed = (device_scale_factor - *current).abs() >= 1e-6;
+            *current = device_scale_factor;
+            changed
+        })
+    });
+    if size_diff.x < 1e-6 && size_diff.y < 1e-6 && dpi_diff < 1e-6 && !device_scale_changed {
         return false;
     }
 
     let pixel_width = logical_size.x * current_dpi;
     let pixel_height = logical_size.y * current_dpi;
 
-    if let Some(state) = app.state.as_ref() {
-        if let Ok(mut size) = state.render_size.lock() {
-            size.width = pixel_width;
-            size.height = pixel_height;
-        }
-
-        if let Ok(mut dpi) = state.device_scale_factor.lock() {
-            *dpi = current_dpi;
-        }
+    if let Some(state) = app.state.as_ref()
+        && let Ok(mut size) = state.render_size.lock()
+    {
+        size.width = pixel_width;
+        size.height = pixel_height;
     }
 
     if let Some(host) = app.host() {
@@ -417,7 +421,7 @@ pub(crate) fn update_primary_texture(
 
         let width = fb.width as i32;
         let height = fb.height as i32;
-        let display_scale = get_display_scale_factor();
+        let display_scale = state.device_scale_factor.lock().map_or(1.0, |scale| *scale);
 
         let final_data =
             if let Some((popup_width, popup_height, popup_x, popup_y, _)) = popup_metadata {
@@ -541,7 +545,7 @@ pub(crate) fn try_create_browser(
         resolve_preload_script(&params.preload_script, &params.preload_script_path)?;
     let mut context = Some(profile_context(&params.profile_name, params.log_prefix)?.context);
     let create_params = BrowserCreateParams {
-        dpi: params.dpi,
+        device_scale_factor: params.device_scale_factor,
         pixel_width,
         pixel_height,
         url: params.url.clone(),
@@ -641,7 +645,7 @@ fn create_software_browser(
     log_prefix: &str,
 ) -> Result<(), CefError> {
     let BrowserCreateParams {
-        dpi,
+        device_scale_factor,
         pixel_width,
         pixel_height,
         url,
@@ -668,7 +672,7 @@ fn create_software_browser(
     };
 
     let render_handler = cef_app::OsrRenderHandler::new(
-        dpi,
+        device_scale_factor,
         PhysicalSize::new(pixel_width as f32, pixel_height as f32),
     );
     let frame_buffer = render_handler.get_frame_buffer();
@@ -793,7 +797,7 @@ fn create_accelerated_browser(
         }
     };
     let BrowserCreateParams {
-        dpi,
+        device_scale_factor,
         pixel_width,
         pixel_height,
         url,
@@ -810,7 +814,7 @@ fn create_accelerated_browser(
     let mut texture_2d_rd = Texture2Drd::new_gd();
     texture_2d_rd.set_texture_rd_rid(rd_texture_rid);
     let mut render_handler = PlatformAcceleratedRenderHandler::new(
-        dpi,
+        device_scale_factor,
         PhysicalSize::new(pixel_width as f32, pixel_height as f32),
     );
     render_handler.set_render_state(render_state.clone());
