@@ -26,6 +26,7 @@ const KEYS: &[(Key, u32, &str)] = &[
 #[derive(Default)]
 pub(super) struct KeyboardState {
     phase: usize,
+    clicked: bool,
     focus_requested: bool,
     sent: usize,
 }
@@ -150,10 +151,23 @@ impl Runner {
         let phase = self.keyboard.phase;
         let (key, action) = actions[phase];
         if !self.keyboard.focus_requested {
-            self.keyboard.focus_requested = true;
             if phase == 0 {
-                self.dialog_click(Vector2::new(50.0, 34.0));
+                if !self.keyboard.clicked {
+                    self.keyboard.clicked = true;
+                    self.dialog_click(Vector2::new(50.0, 34.0));
+                    return;
+                }
+                // A click that lands after the page is prepared would move the
+                // caret and drop the prepared selection.
+                if !self
+                    .web_events
+                    .iter()
+                    .any(|event| event["type"] == "editing_click")
+                {
+                    return;
+                }
             }
+            self.keyboard.focus_requested = true;
             self.eval(&format!(
                 "window.prepareKeyboardEditing({phase}, '{action}')"
             ));
