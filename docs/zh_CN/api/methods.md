@@ -35,6 +35,7 @@ func _unhandled_input(event: InputEvent) -> void:
 这些能力，高级用户也可以直接调用：
 
 - `eval(...)`
+- `has_browser()` — 浏览器是否已创建且仍处于打开状态
 - `go_back()`, `go_forward()`, `can_go_back()`, `can_go_forward()`
 - `reload()`, `reload_ignore_cache()`, `stop_loading()`, `is_loading()`
 - `set_zoom_level(...)`, `get_zoom_level()`

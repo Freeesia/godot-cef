@@ -84,6 +84,7 @@ impl CefTexture {
             preload_script: self.preload_script.to_string(),
             preload_script_path: self.preload_script_path.to_string(),
             profile_name: self.profile_name.to_string(),
+            allow_cross_origin_navigation: false,
             software_target_texture: None,
             log_prefix: "CefTexture",
         };

@@ -82,6 +82,8 @@ impl CefTexture2D {
             dialog_policy: self.dialog_policy,
             preload_script: self.preload_script.clone(),
             preload_script_path: self.preload_script_path.clone(),
+            profile_name: self.profile_name.clone(),
+            allow_cross_origin_navigation: self.allow_cross_origin_navigation,
             software_target_texture: Some(self.fallback_texture.clone()),
             log_prefix: "CefTexture2D",
         });

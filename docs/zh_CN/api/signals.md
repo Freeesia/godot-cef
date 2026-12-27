@@ -133,6 +133,8 @@ func _on_load_finished(url: String, http_status_code: int):
 
 当页面加载发生错误时发出（例如网络错误、无效 URL）。
 
+随后加载失败的框架会加载 `about:blank`，因此 Chromium 的错误页面不会遮挡游戏画面。被中止的加载（`ERR_ABORTED`）会保留当前页面。
+
 ```gdscript
 func _ready():
     cef_texture.load_error.connect(_on_load_error)
