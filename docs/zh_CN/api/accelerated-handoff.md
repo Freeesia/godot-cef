@@ -33,7 +33,7 @@ CPU 调用结束和超时都不能作为 GPU 完成证据。无法证明完成�
 | Windows D3D12 | 回调内直接通过 D3D12 打开 CEF 共享句柄，在自有队列捕获，通过 COMMON 状态获取并释放源。CPU 已观察到的槽位完成证明先前的 Godot 读取已经结束；捕获 fence 约束 Godot 队列上的发布顺序，并保证回调返回前结束借用源访问。保留 RD 的复制源状态，增强屏障与旧式屏障通过 COMMON 交接。 |
 | Windows Vulkan | 每次回调重新导入 Win32 外部内存，优先使用与 Godot 同族且已预留的私有队列，无可用预留时沿用 Godot 队列。获取并释放外部图像所有权，恢复 staging 的 `TRANSFER_SRC_OPTIMAL` 状态，等待原生复制 fence 后才返回。Godot 队列上的信号量等待保证私有队列捕获先于发布。 |
 | Linux Vulkan | 导入当前 DMA-BUF 平面与 DRM modifier，通过 sync-file 信号量等待生产者（旧内核使用原生 DMA-BUF fence 轮询），获取并释放 foreign 队列所有权，在回调返回前完成复制。 |
-| macOS Metal | 打开当前 IOSurface，在 Godot 自身的线程安全 `MTLCommandQueue` 上复制到启用 hazard tracking 的 staging；同队列资源依赖保证可见性，`waitUntilCompleted` 保证借用源不再被访问。 |
+| macOS Metal | 打开当前 IOSurface，在 Godot 自身的线程安全 `MTLCommandQueue` 上复制到 staging。staging 可以不启用 hazard tracking（Godot 4.8 的默认设置）：资源池保证没有未完成的读取，`waitUntilCompleted` 保证写入完成且借用源不再被访问。 |
 
 Vulkan 钩子串行化实际队列的 CPU 访问，覆盖 Godot 后台传输工作。
 初始化会验证设备与队列的来源；仅在渲染线程执行不能保证队列独占访问。

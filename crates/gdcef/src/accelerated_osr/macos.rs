@@ -1,11 +1,11 @@
 //! Metal snapshot capture on Godot's own command queue.
 //!
-//! Godot 4.6 creates RD textures with MTLResourceHazardTrackingModeTracked:
-//! <https://github.com/godotengine/godot/blob/89cea143987d564363e15d207438530651d943ac/drivers/metal/rendering_device_driver_metal.mm#L312-L327>
-//! Using that same thread-safe MTLCommandQueue lets Metal track dependencies
-//! across our blit and Godot's command buffers. The pool separately guarantees
-//! the target has no outstanding readers. waitUntilCompleted ends CEF's lease
-//! before returning; retaining an IOSurface alone would not preserve its pixels.
+//! Godot 4.8 creates RD textures with MTLHazardTrackingModeUntracked by default,
+//! so the ordering must not depend on Metal's automatic tracking. The pool
+//! guarantees the target has no outstanding GPU readers before the blit, and
+//! waitUntilCompleted finishes the write before Godot can encode a read.
+//! It also ends CEF's lease before returning; retaining an IOSurface alone
+//! would not preserve its pixels.
 
 use super::{NativeCaptureTarget, SnapshotFormat};
 use cef::AcceleratedPaintInfo;
@@ -90,18 +90,10 @@ impl GodotTextureImporter {
         }
         let destination = unsafe { Retained::retain(target.native_handle as *mut AnyObject) }
             .ok_or("Metal snapshot texture is null")?;
-        // Automatic hazard tracking is only guaranteed for tracked resources on
-        // one queue. Check it instead of relying on future engine defaults.
-        let tracked: usize = unsafe { msg_send![&*destination, hazardTrackingMode] };
         let target_width: usize = unsafe { msg_send![&*destination, width] };
         let target_height: usize = unsafe { msg_send![&*destination, height] };
-        if tracked != 2
-            || target_width != target.width as usize
-            || target_height != target.height as usize
-        {
-            return Err(
-                "Metal snapshot requires a tracked texture with matching dimensions".into(),
-            );
+        if target_width != target.width as usize || target_height != target.height as usize {
+            return Err("Metal snapshot texture does not have the requested dimensions".into());
         }
         unsafe {
             let desc = MTLTextureDescriptor::new();
@@ -151,8 +143,8 @@ impl GodotTextureImporter {
 
     pub fn prepare_publication(&self) -> Result<(), String> {
         // Capture has completed on the very queue that will consume staging.
-        // Tracked-resource dependencies provide Metal visibility; no external
-        // queue handoff or texture layout transition is involved.
+        // Its completion provides Metal visibility; no external queue handoff
+        // or texture layout transition is involved.
         Ok(())
     }
 }
