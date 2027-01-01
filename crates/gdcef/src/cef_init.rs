@@ -18,6 +18,7 @@ pub(crate) const DEVTOOLS_PORT_ATTEMPTS: u16 = 32;
 struct CefState {
     ref_count: usize,
     initialized: bool,
+    initialize_failed: bool,
 }
 
 impl CefState {
@@ -48,6 +49,7 @@ impl CefState {
 static CEF_STATE: Mutex<CefState> = Mutex::new(CefState {
     ref_count: 0,
     initialized: false,
+    initialize_failed: false,
 });
 
 fn lock_cef_state() -> MutexGuard<'static, CefState> {
@@ -77,7 +79,16 @@ pub fn cef_retain() -> CefResult<()> {
         crate::utils::ensure_executable_permissions()?;
         load_cef_framework()?;
         cef::api_hash(cef::sys::CEF_API_VERSION_LAST, 0);
-        initialize_cef()?;
+        // CEF crashes when it is initialized again after a failure.
+        if state.initialize_failed {
+            return Err(CefError::InitializationFailed(
+                "CEF already failed to initialize in this process".to_string(),
+            ));
+        }
+        if let Err(error) = initialize_cef() {
+            state.initialize_failed = true;
+            return Err(error);
+        }
         state.mark_initialized();
         crate::cef_pump::activate();
 
@@ -390,6 +401,7 @@ mod tests {
         let mut state = CefState {
             ref_count: 1,
             initialized: true,
+            initialize_failed: false,
         };
 
         state.release();
