@@ -77,6 +77,9 @@ unsafe impl ExtensionLibrary for GodotCef {
                     );
                     return;
                 }
+                // cef_retain reports a failed load when a browser is first created.
+                #[cfg(target_os = "macos")]
+                let _ = cef_init::load_cef_framework();
                 // Install Vulkan hook at the Core stage, BEFORE RenderingServer is created.
                 // This allows us to inject platform-specific external memory extensions
                 // (e.g., VK_KHR_external_memory_win32 and related Win32 external memory extensions) into Godot's Vulkan device.

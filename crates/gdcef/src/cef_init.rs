@@ -1,6 +1,8 @@
 use cef::Settings;
 use godot::classes::{Engine, Os};
 use godot::prelude::*;
+#[cfg(target_os = "macos")]
+use std::sync::OnceLock;
 use std::sync::{Mutex, MutexGuard};
 
 #[cfg(target_os = "macos")]
@@ -95,14 +97,22 @@ pub fn cef_release() {
 }
 
 /// Loads the CEF framework library (macOS-specific)
+///
+/// Loading replaces the process-wide malloc zone, which corrupts allocations that
+/// other threads have in flight, so the extension calls this at the Core stage.
+/// CEF rejects a second load; later callers get the first result.
 #[cfg(target_os = "macos")]
-fn load_cef_framework() -> CefResult<()> {
-    let framework_path = get_framework_path().map_err(|e| {
-        CefError::FrameworkLoadFailed(format!("Failed to get CEF framework path: {}", e))
-    })?;
-    cef_app::load_cef_framework_from_path(&framework_path)
-        .map_err(|e| CefError::FrameworkLoadFailed(format!("Failed to load CEF framework: {e}")))?;
-    Ok(())
+pub(crate) fn load_cef_framework() -> CefResult<()> {
+    static RESULT: OnceLock<Result<(), String>> = OnceLock::new();
+    RESULT
+        .get_or_init(|| {
+            let framework_path = get_framework_path()
+                .map_err(|e| format!("Failed to get CEF framework path: {e}"))?;
+            cef_app::load_cef_framework_from_path(&framework_path)
+                .map_err(|e| format!("Failed to load CEF framework: {e}"))
+        })
+        .clone()
+        .map_err(CefError::FrameworkLoadFailed)
 }
 
 #[cfg(not(target_os = "macos"))]
