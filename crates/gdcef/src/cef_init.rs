@@ -18,6 +18,7 @@ pub(crate) const DEVTOOLS_PORT_ATTEMPTS: u16 = 32;
 struct CefState {
     ref_count: usize,
     initialized: bool,
+    initialize_failed: bool,
 }
 
 impl CefState {
@@ -48,6 +49,7 @@ impl CefState {
 static CEF_STATE: Mutex<CefState> = Mutex::new(CefState {
     ref_count: 0,
     initialized: false,
+    initialize_failed: false,
 });
 
 fn lock_cef_state() -> MutexGuard<'static, CefState> {
@@ -77,7 +79,13 @@ pub fn cef_retain() -> CefResult<()> {
         crate::utils::ensure_executable_permissions()?;
         load_cef_framework()?;
         cef::api_hash(cef::sys::CEF_API_VERSION_LAST, 0);
-        initialize_cef()?;
+        // CEF crashes when it is initialized again after a failure.
+        if state.initialize_failed {
+            return Err(CefError::InitializationFailed(
+                "CEF already failed to initialize in this process".to_string(),
+            ));
+        }
+        initialize_cef(&mut state)?;
         state.mark_initialized();
         crate::cef_pump::activate();
 
@@ -157,7 +165,7 @@ pub(crate) fn should_enable_remote_debugging() -> bool {
 }
 
 /// Initializes CEF with the given settings
-fn initialize_cef() -> CefResult<()> {
+fn initialize_cef(state: &mut CefState) -> CefResult<()> {
     let args = cef::args::Args::new();
     let godot_backend = detect_godot_render_backend();
     let (accel_supported, accel_reason) =
@@ -372,6 +380,7 @@ fn initialize_cef() -> CefResult<()> {
     }
 
     if ret != 1 {
+        state.initialize_failed = true;
         profile_dir::release_devtools_port();
         return Err(CefError::InitializationFailed(
             "CEF initialization returned error code".to_string(),
@@ -390,6 +399,7 @@ mod tests {
         let mut state = CefState {
             ref_count: 1,
             initialized: true,
+            initialize_failed: false,
         };
 
         state.release();

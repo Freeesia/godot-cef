@@ -202,7 +202,22 @@ fn try_acquire(path: &Path) -> Option<ProcessLock> {
     if fs::create_dir_all(path).is_err() {
         return None;
     }
-    try_lock_file(&path.join(".godot-cef.lock"))
+    let lock = try_lock_file(&path.join(".godot-cef.lock"))?;
+    #[cfg(target_os = "windows")]
+    if chromium_lock_held(path) {
+        return None;
+    }
+    Some(lock)
+}
+
+/// An exiting process can release our lock shortly before Chromium's own.
+/// `cef::initialize` fails while Chromium's is still held.
+#[cfg(target_os = "windows")]
+fn chromium_lock_held(path: &Path) -> bool {
+    fs::OpenOptions::new()
+        .write(true)
+        .open(path.join("lockfile"))
+        .is_err_and(|error| error.kind() != std::io::ErrorKind::NotFound)
 }
 
 fn try_lock_file(path: &Path) -> Option<ProcessLock> {
@@ -244,6 +259,32 @@ mod tests {
 
         drop(second);
         drop(first);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn claim_skips_a_directory_chromium_still_holds() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let root = scratch("chromium-lock");
+        let _ = fs::remove_dir_all(&root);
+        let base = root.join("cef-data");
+        fs::create_dir_all(&base).unwrap();
+        let held = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .share_mode(0)
+            .open(base.join("lockfile"))
+            .unwrap();
+
+        let claim = ProfileClaim::claim(&base);
+        assert_eq!(claim.path, root.join("cef-data-instance-1"));
+
+        drop(claim);
+        drop(held);
+        assert!(ProfileClaim::claim(&base).primary);
         let _ = fs::remove_dir_all(&root);
     }
 
