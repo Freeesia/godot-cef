@@ -85,10 +85,7 @@ pub fn cef_retain() -> CefResult<()> {
                 "CEF already failed to initialize in this process".to_string(),
             ));
         }
-        if let Err(error) = initialize_cef() {
-            state.initialize_failed = true;
-            return Err(error);
-        }
+        initialize_cef(&mut state)?;
         state.mark_initialized();
         crate::cef_pump::activate();
 
@@ -168,7 +165,7 @@ pub(crate) fn should_enable_remote_debugging() -> bool {
 }
 
 /// Initializes CEF with the given settings
-fn initialize_cef() -> CefResult<()> {
+fn initialize_cef(state: &mut CefState) -> CefResult<()> {
     let args = cef::args::Args::new();
     let godot_backend = detect_godot_render_backend();
     let (accel_supported, accel_reason) =
@@ -383,6 +380,7 @@ fn initialize_cef() -> CefResult<()> {
     }
 
     if ret != 1 {
+        state.initialize_failed = true;
         profile_dir::release_devtools_port();
         return Err(CefError::InitializationFailed(
             "CEF initialization returned error code".to_string(),

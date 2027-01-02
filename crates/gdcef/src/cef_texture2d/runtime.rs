@@ -86,6 +86,8 @@ impl CefTextureRuntime {
         if !self.app.cef_retained {
             if let Err(e) = cef_init::cef_retain() {
                 godot::global::godot_error!("[{}] {}", log_prefix, e);
+                // Do not retry on every tick.
+                self.shutdown();
                 return;
             }
             self.app.mark_cef_retained();
